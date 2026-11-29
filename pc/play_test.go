@@ -341,6 +341,52 @@ func TestFriend(t *testing.T) {
 	if mode == "idle" && modeUntil.After(time.Now().Add(time.Minute)) {
 		t.Fatal("친구가 간 뒤에도 혼자 놀지 않음")
 	}
+
+	// 땅콩이 조종: 끌어서 위에 놓으면 그 자리에 앉아 있고, 바닥 근처면 내려옴, 집에 보내면 빨리 감
+	setMode("idle", time.Hour)
+	if !startFriend(true) {
+		t.Fatal("다시 안 옴")
+	}
+	tick := func(sec float64) {
+		for i := 0; i < int(sec*20) && friendOn(); i++ {
+			now = now.Add(50 * time.Millisecond)
+			friendTick(now, 0.05)
+		}
+	}
+	grabFriend()
+	high := fr.gr - float64(frH)*2
+	friendDragTo(200, high)
+	tick(1)
+	if !fr.held || fr.x != 200 || fr.y != high {
+		t.Fatalf("잡은 채로 안 따라옴 %+v", fr)
+	}
+	releaseFriend()
+	tick(5)
+	if !friendOn() || !fr.perched || fr.y != high || fr.mode == "walk" {
+		t.Fatalf("놓은 자리에 안 앉아 있음 %+v", fr)
+	}
+	if fr.stage == "enter" {
+		t.Fatal("위에 놓았는데 인사를 안 함")
+	}
+	grabFriend()
+	friendDragTo(260, fr.gr-5)
+	releaseFriend()
+	tick(1)
+	if fr.perched || fr.y != fr.gr {
+		t.Fatalf("바닥으로 안 내려옴 %+v", fr)
+	}
+	grabFriend()
+	friendDragTo(260, high)
+	releaseFriend()
+	sendFriendHome()
+	if fr.stage != "leave" || fr.perched {
+		t.Fatalf("집에 안 감 %+v", fr)
+	}
+	start := now
+	tick(60)
+	if friendOn() || now.Sub(start) > 25*time.Second {
+		t.Fatalf("집에 보냈는데 너무 오래 걸림 %v", now.Sub(start))
+	}
 }
 
 func TestHealthBatteryMemo(t *testing.T) {

@@ -132,7 +132,7 @@ func initAch() {
 	if S.SeenVer != newsID {
 		if S.Day != "" {
 			notices = append(notices, updateNews)
-			toast("우땅이 "+appVersion+" 업데이트!", "꾸미기 8개 추가 · 코디 저장 · 오늘의 코디 · AI 대화 · 새 이모티콘")
+			toast("우땅이 "+appVersion+" 업데이트!", "땅콩이 끌어서 옮기기 · 꾸미기 8개 추가 · 코디 저장 · 오늘의 코디 · AI 대화 · 새 이모티콘")
 		}
 		S.SeenVer = newsID
 	}
@@ -147,9 +147,10 @@ func initAch() {
 
 // 업데이트 소식 (말풍선). 폰 앱 MainActivity.NEWS 와 같은 내용
 // 소식 번호: 같은 버전 안에서 소식이 늘면 뒤를 바꿔 한 번 더 보여 줌 (폰 MainActivity.newsId 와 같게)
-var newsID = appVersion + "-deco"
+var newsID = appVersion + "-friend"
 
 const updateNews = "업데이트 됐어! 새로 생긴 것:\n" +
+	"· 땅콩이를 끌어서 옮기기 · 우클릭으로 집에 보내기\n" +
 	"· 꾸미기 8개 (고양이 귀·토끼 귀·밀짚모자·진주 목걸이…)\n" +
 	"· 코디 저장 3칸 · 오늘의 코디 (꾸미기 → 코디)\n" +
 	"· 나랑 AI 대화하기 (메뉴 → 우땅이랑 대화하기)\n" +

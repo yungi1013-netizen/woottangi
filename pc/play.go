@@ -538,9 +538,10 @@ func appendPlayMenu(gm uintptr) {
 	if lvNow() >= friendLevel {
 		f = MF_STRING
 		if friendOn() {
-			f |= MF_GRAYED
+			appendMenu(gm, MF_STRING, idFriendHome, friendName+" 집에 보내기")
+		} else {
+			appendMenu(gm, f, idFriend, "친구 "+friendName+" 부르기")
 		}
-		appendMenu(gm, f, idFriend, "친구 "+friendName+" 부르기")
 	} else {
 		appendMenu(gm, MF_GRAYED, 0, fmt.Sprintf("친구 %s 부르기 (Lv.%d부터)", friendName, friendLevel))
 	}
@@ -568,6 +569,8 @@ func onPlayCmd(cmd uintptr) bool {
 		startGacha()
 	case idFriend:
 		startFriend(true)
+	case idFriendHome:
+		sendFriendHome()
 	case idCatchStop:
 		if catching {
 			endDeskCatch(true)

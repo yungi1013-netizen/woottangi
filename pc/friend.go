@@ -4,6 +4,7 @@ package main
 //   - 화면 끝에서 걸어 들어와 인사 → 같이 웃기 · 나란히 걷기 · 술래잡기 · 같이 앉기 · 바나나 나눠 먹기 → 손 흔들고 돌아감
 //   - 놀아주기 → 친구 부르기 로 바로 부를 수도 있음
 //   - 땅콩이는 조금 작고 털이 밝고, 꽃 핀을 꽂고 있음. 누르면 수줍어함
+//   - 끌어서 옮길 수 있음 (높이 놓으면 그 자리에 앉아 있음) · 우클릭 = 쓰다듬기 / 집에 보내기
 
 import (
 	"fmt"
@@ -32,7 +33,22 @@ type friendT struct {
 	shared     bool
 	L, R, gr   float64 // 땅콩이가 다니는 모니터
 	speed      float64
+	vy         float64
+	// held = 잡고 끄는 중 · perched = 바닥 말고 놓아 준 자리에 앉아 있음 · hurry = 집에 보냄
+	held, perched, hurry bool
+	grabX, grabY         float64
 }
+
+// 땅콩이 창 마우스 (끌기 판단)
+var (
+	frPressed, frDragging bool
+	frDown                POINT
+)
+
+const (
+	idFriendPet  = 1426
+	idFriendHome = 1427
+)
 
 var (
 	fr                  *friendT
@@ -47,14 +63,130 @@ var (
 func friendOn() bool { return fr != nil }
 
 func friendWndProc(h uintptr, msg uint32, w, l uintptr) uintptr {
-	if msg == WM_LBUTTONUP && fr != nil && (fr.stage == "play" || fr.stage == "greet") {
-		fr.setMode("shy", 1800*time.Millisecond)
-		say(pick([]string{friendName + "도 간지럼 타!", friendName + ": 헤헤 안녕~", friendName + "가 부끄럽대!"}), 2500*time.Millisecond)
-		sfx("pop")
-		return 0
+	if fr != nil {
+		switch msg {
+		case WM_LBUTTONDOWN:
+			pGetCursorPos.Call(uintptr(unsafe.Pointer(&frDown)))
+			frPressed, frDragging = true, false
+			fr.grabX, fr.grabY = float64(frDown.X)-fr.x, float64(frDown.Y)-fr.y
+			pSetCapture.Call(h)
+			return 0
+		case WM_MOUSEMOVE:
+			if frPressed && !frDragging {
+				var c POINT
+				pGetCursorPos.Call(uintptr(unsafe.Pointer(&c)))
+				if abs32(c.X-frDown.X) > 4 || abs32(c.Y-frDown.Y) > 4 {
+					frDragging = true
+					grabFriend()
+				}
+			}
+			return 0
+		case WM_LBUTTONUP:
+			pReleaseCapture.Call()
+			if frPressed && frDragging {
+				releaseFriend()
+			} else if frPressed {
+				tapFriend()
+			}
+			frPressed, frDragging = false, false
+			return 0
+		case WM_RBUTTONUP:
+			showFriendMenu()
+			return 0
+		}
 	}
 	r, _, _ := pDefWindowProcW.Call(h, uintptr(msg), w, l)
 	return r
+}
+
+// 땅콩이 톡 = 수줍
+func tapFriend() {
+	if fr == nil || !(fr.stage == "play" || fr.stage == "greet") {
+		return
+	}
+	fr.setMode("shy", 1800*time.Millisecond)
+	say(pick([]string{friendName + "도 간지럼 타!", friendName + ": 헤헤 안녕~", friendName + "가 부끄럽대!"}), 2500*time.Millisecond)
+	sfx("pop")
+}
+
+// 땅콩이 잡기 (끌기 시작)
+func grabFriend() {
+	if fr == nil {
+		return
+	}
+	fr.held, fr.perched, fr.vy = true, false, 0
+	fr.setMode("shy", time.Hour)
+}
+
+func friendDragTo(x, y float64) {
+	if fr == nil || !fr.held {
+		return
+	}
+	fr.x, fr.y = x, y
+}
+
+// 땅콩이 놓기: 바닥보다 높으면 그 자리에 앉아 있고, 아니면 바닥으로 떨어짐
+func releaseFriend() {
+	f := fr
+	if f == nil || !f.held {
+		return
+	}
+	f.held = false
+	f.x = math.Max(f.L-float64(frW)*0.1, math.Min(f.R-float64(frW)*0.9, f.x))
+	f.y = math.Max(workT, math.Min(f.gr, f.y))
+	f.vy = 0
+	f.perched = f.y < f.gr-float64(frH)*0.3 && f.stage != "leave"
+	if f.perched {
+		f.setMode("sit", rd(3, 5))
+		say(pick([]string{friendName + "가 거기 앉았어!", friendName + ": 여기 경치 좋다~"}), 2200*time.Millisecond)
+	} else {
+		f.setMode("idle", rd(3, 5))
+	}
+}
+
+// 땅콩이 집에 보내기 (메뉴)
+func sendFriendHome() {
+	f := fr
+	if f == nil || f.stage == "leave" {
+		return
+	}
+	met := f.stage != "enter"
+	f.held, f.perched, f.hurry = false, false, true
+	frPressed, frDragging = false, false
+	d := time.Duration(0)
+	if met {
+		d = 1800 * time.Millisecond
+	}
+	f.stage, f.stageUntil = "leave", time.Now().Add(d)
+	f.setMode("wave", d)
+	if met && mode != "fall" && mode != "drag" {
+		setMode("wave", d)
+	}
+	say(pick([]string{friendName + " 안녕~ 또 놀러 와!", "잘 가 " + friendName + "! 다음에 또 놀자~"}), 2500*time.Millisecond)
+}
+
+// 땅콩이 우클릭 메뉴
+func showFriendMenu() {
+	if fr == nil {
+		return
+	}
+	m, _, _ := pCreatePopupMenu.Call()
+	appendMenu(m, MF_GRAYED, 0, "🥜 "+friendName+" · 끌어서 옮길 수 있어요")
+	appendMenu(m, MF_SEPARATOR, 0, "")
+	appendMenu(m, MF_STRING, idFriendPet, "쓰다듬기")
+	appendMenu(m, MF_STRING, idFriendHome, "집에 보내기")
+	var c POINT
+	pGetCursorPos.Call(uintptr(unsafe.Pointer(&c)))
+	pSetForegroundWindow.Call(hwnd)
+	cmd, _, _ := pTrackPopupMenu.Call(m, TPM_RETURNCMD|TPM_RIGHTBUTTON|TPM_BOTTOMALIGN, uintptr(c.X), uintptr(c.Y), 0, hwnd, 0)
+	pPostMessageW.Call(hwnd, 0, 0, 0)
+	pDestroyMenu.Call(m)
+	switch cmd {
+	case idFriendPet:
+		tapFriend()
+	case idFriendHome:
+		sendFriendHome()
+	}
 }
 
 func (f *friendT) setMode(m string, d time.Duration) {
@@ -176,7 +308,29 @@ func friendTick(now time.Time, dt float64) {
 		return
 	}
 	f := fr
-	if f.mode == "walk" {
+	if f.held { // 잡혀 있는 동안은 커서를 따라감
+		if frDragging && frHwnd != 0 {
+			var c POINT
+			pGetCursorPos.Call(uintptr(unsafe.Pointer(&c)))
+			f.x, f.y = float64(c.X)-f.grabX, float64(c.Y)-f.grabY
+		}
+		renderFriend()
+		return
+	}
+	onFloor := true
+	if f.perched {
+		if f.mode == "walk" { // 놓아 준 자리에서는 안 걸어 다님
+			f.setMode("sit", rd(4, 7))
+		}
+		onFloor = false
+	} else if f.y < f.gr-1 { // 떨어지는 중
+		f.vy += 2200 * dpi * dt
+		f.y = math.Min(f.gr, f.y+f.vy*dt)
+		onFloor = false
+	} else {
+		f.y, f.vy = f.gr, 0
+	}
+	if f.mode == "walk" && onFloor {
 		f.x += f.dir * friendWalk * eff() * speedMul() * f.speed * dt // 우땅이보다 조금 느긋하게
 	}
 	if f.mode != "walk" && now.After(f.modeUntil) {
@@ -187,7 +341,7 @@ func friendTick(now time.Time, dt float64) {
 	gap := float64(canvasW) * 0.78
 	switch f.stage {
 	case "enter":
-		if math.Abs(fc-pc) <= gap || (f.dir > 0 && fc > pc-gap) || (f.dir < 0 && fc < pc+gap) {
+		if f.perched || math.Abs(fc-pc) <= gap || (f.dir > 0 && fc > pc-gap) || (f.dir < 0 && fc < pc+gap) {
 			f.stage, f.stageUntil = "greet", now.Add(3500*time.Millisecond)
 			f.setMode("wave", 3500*time.Millisecond)
 			if mode != "fall" && mode != "drag" {
@@ -231,6 +385,7 @@ func friendTick(now time.Time, dt float64) {
 			}
 		}
 	case "leave":
+		f.perched = false // 갈 때는 내려와서 걸어감
 		if now.After(f.stageUntil) && f.mode != "walk" {
 			if fc-f.L < f.R-fc {
 				f.dir = -1
@@ -238,6 +393,9 @@ func friendTick(now time.Time, dt float64) {
 				f.dir = 1
 			}
 			f.speed = 1.1
+			if f.hurry {
+				f.speed = 1.8
+			}
 			f.setMode("walk", time.Hour)
 			setMode("idle", rd(2, 4))
 		}
