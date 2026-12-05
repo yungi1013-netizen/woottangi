@@ -207,21 +207,37 @@ var WooDiary = (function () {
   // 글 → 원고지 칸 (한 칸에 한 글자 · 숫자는 두 개씩 · 줄 처음의 띄어쓰기는 뺌 · 문장 부호는 줄 처음에 안 옴 · 그림 글자는 크레파스 그림으로)
   var EMO = { "❄": "snowman", "🌸": "flower", "🫧": "bubbles", "🍁": "leaf", "🎉": "star",
     "💗": "heart", "🍬": "star", "✨": "sparkle", "♥": "heart", "🍌": "banana" };
-  function cells(t, n) {
+  // keep: 비워 둘 칸 번호 (도장 자리). 글이 그 칸을 건너뛰어 다음 줄로 넘어감
+  function cells(t, n, keep) {
     var a = Array.from(String(t || "")), out = [], i = 0;
+    function at() { var p = out.length; while (keep && keep[p]) p++; return p; } // 다음 글자가 들어갈 칸
+    function add(h) { while (keep && keep[out.length]) out.push("<b></b>"); out.push(h); }
     while (i < a.length) {
       var c = a[i++];
       if (c === "\uFE0F" || c === "\u200D") continue;
-      if (c === " ") { if (out.length % n) out.push("<b></b>"); continue; }
-      if (EMO[c]) { out.push('<b><i class="wd-s n-' + EMO[c] + '"></i></b>'); continue; }
+      if (c === " ") { if (at() % n) add("<b></b>"); continue; }
+      if (EMO[c]) { add('<b><i class="wd-s n-' + EMO[c] + '"></i></b>'); continue; }
       if (c >= "0" && c <= "9" && a[i] >= "0" && a[i] <= "9") c += a[i++];
-      else if (".,!?~…".indexOf(c) >= 0 && out.length && out.length % n === 0 && /^<b>[^<]{1,2}<\/b>$/.test(out[out.length - 1])) {
+      else if (".,!?~…".indexOf(c) >= 0 && out.length && at() % n === 0 && /^<b>[^<]{1,2}<\/b>$/.test(out[out.length - 1])) {
         out[out.length - 1] = '<b class="w2">' + out[out.length - 1].slice(3, -4) + esc(c) + "</b>"; // 앞 글자 칸에 같이 씀
         continue;
       }
-      out.push("<b>" + esc(c) + "</b>");
+      add("<b>" + esc(c) + "</b>");
     }
     return out;
+  }
+
+  // 도장 자리: 원고지 맨 아래 오른쪽 SW칸 × SH줄. 글은 이 자리를 비켜 가서 도장이 글자를 덮지 않음
+  var SW = 3, SH = 2;
+  function seat(t, n, stamp) {
+    var cs = cells(t, n), rows = Math.max(4, Math.ceil(cs.length / n));
+    if (!stamp) return { cs: cs, rows: rows };
+    for (; ; rows++) { // 자리를 비우고 다시 앉혀 보고, 넘치면 한 줄 더
+      var keep = {};
+      for (var r = rows - SH; r < rows; r++) for (var k = n - SW; k < n; k++) keep[r * n + k] = 1;
+      cs = cells(t, n, keep);
+      if (cs.length <= rows * n - SW) return { cs: cs, rows: rows };
+    }
   }
 
   function shell(e, i, n, rows) {
@@ -267,7 +283,8 @@ var WooDiary = (function () {
       ".wd-tx b:nth-child(7n+5){transform:translate(.8px,.4px) rotate(4deg) scale(.95)}.wd-tx b:nth-child(5n){transform:translateY(-1px) scale(1.05)}" +
       ".wd-tx b.w2{font-size:calc(var(--c)*.8);letter-spacing:-.06em}" +
       ".wd-tx b .wd-s{position:static;display:inline-block;width:72%;vertical-align:middle}" +
-      ".wd-tx .wd-st{right:calc(var(--c)*.2);bottom:calc(var(--c)*.1);width:calc(var(--c)*2.6);transform:rotate(-9deg);opacity:.85;mix-blend-mode:multiply}";
+      // 도장: 비워 둔 3칸 × 2줄 안에 (아래로는 원고지 테두리에 살짝 걸침)
+      ".wd-tx .wd-st{right:calc(var(--c)*.2);bottom:calc(var(--c)*-.3);width:calc(var(--c)*2.3);transform:rotate(-9deg);opacity:.85;mix-blend-mode:multiply}";
     for (var k in M.s) {
       var q = M.s[k];
       css += ".n-" + k + "{aspect-ratio:" + q[2] + "/" + q[3] + ";background-size:" + (M.w / q[2] * 100).toFixed(2) + "% " + (M.h / q[3] * 100).toFixed(2) + "%;background-position:" +
@@ -300,10 +317,9 @@ var WooDiary = (function () {
     if (st.io) st.io.disconnect();
     var html = "";
     st.cells = st.e.map(function (e, i) {
-      var cs = cells(e.t, n), rows = Math.ceil(cs.length / n), last = cs.length % n;
-      if (e.m >= 2 && (last === 0 || last > n - 3)) rows++; // 도장 찍을 자리
-      html += shell(e, i, n, Math.max(4, rows));
-      return cs;
+      var s = seat(e.t, n, e.m >= 2);
+      html += shell(e, i, n, s.rows);
+      return s.cs;
     });
     root.innerHTML = html;
     var io = st.io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
@@ -344,5 +360,5 @@ var WooDiary = (function () {
     roots = roots.filter(function (r) { return r !== root; });
   }
 
-  return { mount: mount, unmount: unmount, scene: scene, cells: cells, topicOf: topicOf };
+  return { mount: mount, unmount: unmount, scene: scene, cells: cells, seat: seat, topicOf: topicOf };
 })();
