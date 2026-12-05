@@ -336,5 +336,5 @@ func screenFxTick(now time.Time, dt float64) {
 	pUpdateLayeredWindow.Call(fxHwnd, sdc, uintptr(unsafe.Pointer(&pt)), uintptr(unsafe.Pointer(&sz)),
 		fxDC, uintptr(unsafe.Pointer(&src)), 0, uintptr(unsafe.Pointer(&bl)), ULW_ALPHA)
 	pReleaseDC.Call(0, sdc)
-	pShowWindow.Call(fxHwnd, 4) // SW_SHOWNOACTIVATE (이미 보이면 그대로)
+	showTop(fxHwnd) // 이미 보이면 그대로
 }

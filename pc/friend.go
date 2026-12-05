@@ -575,5 +575,5 @@ func renderFriend() {
 	pUpdateLayeredWindow.Call(frHwnd, sdc, uintptr(unsafe.Pointer(&pt)), uintptr(unsafe.Pointer(&sz)),
 		frDC, uintptr(unsafe.Pointer(&src)), 0, uintptr(unsafe.Pointer(&bl)), ULW_ALPHA)
 	pReleaseDC.Call(0, sdc)
-	pShowWindow.Call(frHwnd, 4)
+	showTop(frHwnd)
 }

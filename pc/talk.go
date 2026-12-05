@@ -99,8 +99,8 @@ func say(text string, d time.Duration) {
 	bubText = text
 	bubUntil = time.Now().Add(d)
 	drawBubble()
-	pShowWindow.Call(bubHwnd, 4) // SW_SHOWNOACTIVATE
-	placeBubble()
+	placeBubble()    // 새 그림을 먼저 올리고
+	showTop(bubHwnd) // 숨어 있었으면 맨 위로 올리면서 보이기 (다른 창 뒤에 뜨지 않게)
 }
 
 func drawBubble() {
@@ -396,6 +396,7 @@ func askName() {
 	if ownerName != "" && ownerName != "주인님" {
 		pSetWindowTextW.Call(nameEdit, uintptr(unsafe.Pointer(u16(ownerName))))
 	}
+	showTop(nameHwnd)
 	pShowWindow.Call(nameHwnd, SW_SHOW)
 	pSetForegroundWindow.Call(nameHwnd)
 	pSetFocus.Call(nameEdit)

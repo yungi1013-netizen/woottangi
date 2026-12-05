@@ -441,6 +441,7 @@ func showReminders() {
 	t = t.Add(-time.Duration(t.Minute()%5) * time.Minute)
 	pSetWindowTextW.Call(remTime, uintptr(unsafe.Pointer(u16(t.Format("15:04")))))
 	refreshRemList()
+	showTop(remHwnd)
 	pShowWindow.Call(remHwnd, SW_SHOW)
 	pSetForegroundWindow.Call(remHwnd)
 	pSetFocus.Call(remMsg)

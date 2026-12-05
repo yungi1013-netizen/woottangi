@@ -196,7 +196,7 @@ func drawCatch() {
 	pUpdateLayeredWindow.Call(fxHwnd, sdc, uintptr(unsafe.Pointer(&pt)), uintptr(unsafe.Pointer(&sz)),
 		fxDC, uintptr(unsafe.Pointer(&src)), 0, uintptr(unsafe.Pointer(&bl)), ULW_ALPHA)
 	pReleaseDC.Call(0, sdc)
-	pShowWindow.Call(fxHwnd, 4)
+	showTop(fxHwnd)
 }
 
 // stopped: 중간에 그만둠 (보상 없음)
@@ -270,7 +270,7 @@ func hideTick(now time.Time) {
 			hideStage = 2
 			hideFound = now
 			setMode("hide", time.Hour)
-			pShowWindow.Call(hwnd, 4)
+			showTop(hwnd)
 		}
 		return
 	}
@@ -396,7 +396,7 @@ func endHide(found bool) {
 	}
 	stage := hideStage
 	hiding = false
-	pShowWindow.Call(hwnd, 4)
+	showTop(hwnd)
 	if stage < 2 { // 숨기 전에 눌러서 그만
 		setMode("idle", rd(1, 2))
 		return

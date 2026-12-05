@@ -115,7 +115,7 @@ func (t *thing) draw() {
 	pUpdateLayeredWindow.Call(t.hwnd, sdc, uintptr(unsafe.Pointer(&pt)), uintptr(unsafe.Pointer(&sz)),
 		thingDC, uintptr(unsafe.Pointer(&src)), 0, uintptr(unsafe.Pointer(&bl)), ULW_ALPHA)
 	pReleaseDC.Call(0, sdc)
-	pShowWindow.Call(t.hwnd, 4) // SW_SHOWNOACTIVATE
+	showTop(t.hwnd)
 }
 
 // 끄는 중이면 커서 따라가기 (매 프레임)

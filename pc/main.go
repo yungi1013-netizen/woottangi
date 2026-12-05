@@ -27,6 +27,7 @@ var (
 	pCreateWindowExW       = user32.NewProc("CreateWindowExW")
 	pDefWindowProcW        = user32.NewProc("DefWindowProcW")
 	pShowWindow            = user32.NewProc("ShowWindow")
+	pSetWindowPos          = user32.NewProc("SetWindowPos")
 	pGetMessageW           = user32.NewProc("GetMessageW")
 	pTranslateMessage      = user32.NewProc("TranslateMessage")
 	pDispatchMessageW      = user32.NewProc("DispatchMessageW")
@@ -264,6 +265,23 @@ var (
 
 // 버전: build.py 의 VERSION 이 -ldflags "-X main.appVersion=..." 로 들어옴
 var appVersion = "1.2"
+
+// 숨겨 둔 창을 다시 보일 때: 맨 위로 올리면서 보이기 (포커스는 안 뺏음).
+// '항상 위' 창이라도 숨어 있는 동안 윈도우가 다른 창들 아래로 내려놓을 때가 있어서,
+// ShowWindow 로 보이기만 하면 그 자리(다른 창 뒤)에 떠서 안 보임
+// — 우땅이는 보이는데 말풍선만 다른 창에 가려지던 문제.
+// 이미 보이는 창은 그대로 둠 (매 프레임 불러도 창 순서를 건드리지 않음)
+func showTop(h uintptr) {
+	if h == 0 {
+		return
+	}
+	if v, _, _ := pIsWindowVisible.Call(h); v != 0 {
+		return
+	}
+	const hwndTopmost = ^uintptr(0) // HWND_TOPMOST (-1)
+	const swpNoSize, swpNoMove, swpNoActivate, swpShowWindow = 0x1, 0x2, 0x10, 0x40
+	pSetWindowPos.Call(h, hwndTopmost, 0, 0, 0, 0, swpNoSize|swpNoMove|swpNoActivate|swpShowWindow)
+}
 
 func setMode(m string, d time.Duration) {
 	surfaceModeHook(m) // 벽·천장·자리에서 못 하는 동작이면 내려옴 (climb.go)

@@ -476,7 +476,7 @@ func fsTick(now time.Time) {
 		pShowWindow.Call(bubHwnd, SW_HIDE)
 		bubText = ""
 	} else {
-		pShowWindow.Call(hwnd, 4) // SW_SHOWNOACTIVATE
+		showTop(hwnd)
 	}
 }
 

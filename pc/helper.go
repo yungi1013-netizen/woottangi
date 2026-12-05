@@ -310,6 +310,7 @@ func createMemoWindow(inst uintptr) {
 
 func askMemo() {
 	pSetWindowTextW.Call(memoEdit, uintptr(unsafe.Pointer(u16(""))))
+	showTop(memoHwnd)
 	pShowWindow.Call(memoHwnd, SW_SHOW)
 	pSetForegroundWindow.Call(memoHwnd)
 	pSetFocus.Call(memoEdit)
