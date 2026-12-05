@@ -1,10 +1,15 @@
 package main
 
 import (
+	"encoding/json"
 	"image"
 	"image/color"
 	"image/png"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -210,9 +215,93 @@ func TestDiary(t *testing.T) {
 	if len(S.Diary) != diaryKeep || S.Diary[len(S.Diary)-1].Date != today() {
 		t.Fatalf("일기 보관 %d일", len(S.Diary))
 	}
-	h := diaryHTML(S.Diary, "지수", func(s string) string { return s })
-	if strings.Count(h, `class="dy"`) != 30 || !strings.Contains(h, `id="diary"`) {
-		t.Fatalf("수첩 일기 칸 %d개", strings.Count(h, `class="dy"`))
+	if p := diaryPages(S.Diary, "지수"); len(p) != 30 || p[0].Date != today() || !strings.Contains(p[1].Text, "지수랑 10분") {
+		t.Fatalf("수첩 일기 %d쪽 %+v", len(p), p[:min(len(p), 2)])
+	}
+	// 수첩에는 일기장 화면 코드(diary.js)에 넘길 값이 script 로 들어감: 이름에 따옴표 · 꺾쇠가 있어도 깨지지 않아야 함
+	h := diaryHTML(S.Diary, `</script>"지수'`)
+	if !strings.Contains(h, `id="diary"`) || !strings.Contains(h, `WooDiary.mount(`) || strings.Count(h, "</script>") != 2 {
+		t.Fatalf("수첩 일기: %.300s", h)
+	}
+	arg := h[strings.Index(h, `("wdiary"),`)+len(`("wdiary"),`) : strings.Index(h, `,{owner:`)]
+	var pages []diaryPage
+	if err := json.Unmarshal([]byte(arg), &pages); err != nil || len(pages) != 30 || pages[0].Rec.Pet != 1 {
+		t.Fatalf("일기 값이 JSON 이 아님: %v %.200s", err, arg)
+	}
+	if !strings.Contains(diaryHTML(nil, "지수"), "아직 일기가 없어요") {
+		t.Error("일기 없는 날 안내 없음")
+	}
+	for r, want := range map[dayRec]int{{Min: 5}: 0, {Min: 90}: 1, {Pet: 4}: 2, {Snack: 2, Play: 2, Bath: 1, Tuck: 1}: 3} {
+		if diaryMood(r) != want {
+			t.Errorf("기분 %+v = %d (기대 %d)", r, diaryMood(r), want)
+		}
+	}
+	if os.Getenv("WOOT_PREVIEW") != "" { // 미리보기: WOOT_PREVIEW=1 go test -run TestDiary → test_diary.html (pc 폴더에서 바로 열면 됨)
+		days := []dayRec{ // 그림 종류마다 하루씩 (아래로 갈수록 최근 = 화면에서는 위)
+			{Date: "2026-11-14"},
+			{Date: "2026-11-15", Pet: 1},
+			{Date: "2026-11-16", Min: 25},
+			{Date: "2026-11-17", Min: 185},
+			{Date: "2026-11-18", Min: 80, Level: 12},
+			{Date: "2026-11-19", Min: 64, Throw: 3, Weather: "leaf"},
+			{Date: "2026-11-20", Min: 130, Focus: 50},
+			{Date: "2026-11-21", Min: 95, Pet: 14, Weather: "heart"},
+			{Date: "2026-11-22", Min: 70, Play: 3},
+			{Date: "2026-11-23", Min: 70, Play: 2},
+			{Date: "2026-11-24", Min: 45, Snack: 4, Weather: "petal"},
+			{Date: "2026-11-25", Min: 150, Tuck: 1},
+			{Date: "2026-11-26", Min: 88, Bath: 1, Weather: "bubble"},
+			{Date: "2026-11-27", Min: 200, Friend: 1},
+			{Date: "2026-11-28", Min: 75, Pet: 3, Weather: "snow"},
+			{Date: "2026-12-01", Min: 120, Snack: 1, Weather: "snow"},
+			{Date: "2026-12-25", Min: 240, Pet: 6, Snack: 2, Event: "크리스마스", Weather: "xmas"},
+			{Date: "2026-12-31", Min: 90, Pet: 2, Event: "한 해 마지막 날", Weather: "confetti"},
+			{Date: "2027-01-02", Min: 192, Pet: 12, Snack: 1, Play: 2, Bath: 1, Tuck: 1, Focus: 25, Throw: 3, Level: 7, Friend: 1, Weather: "leaf"},
+		}
+		page := strings.ReplaceAll(diaryHTML(days, "지수"), `"/diary/`, `"diary/`)
+		os.WriteFile("test_diary.html", []byte(`<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>그림일기 미리보기</title>`+
+			`<body style="margin:0;background:#fff4d6;font-family:'Malgun Gothic',sans-serif"><main style="max-width:560px;margin:0 auto;padding:16px">`+page+`</main></body></html>`), 0644)
+	}
+	// 일기장 화면 코드 · 그림 · 글씨체가 exe 에 들어 있고, 다른 파일은 안 나감
+	mux := http.NewServeMux()
+	addDiaryRoute(mux)
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	for name, min := range map[string]int{"diary.js": 5000, "art.webp": 50000, "hand.woff": 50000, "FONT-LICENSE.txt": 4000} {
+		res, err := http.Get(srv.URL + "/diary/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != 200 || len(b) < min {
+			t.Errorf("/diary/%s: %d, %d바이트", name, res.StatusCode, len(b))
+		}
+	}
+	if res, _ := http.Get(srv.URL + "/diary/art.json"); res.StatusCode != 404 {
+		t.Error("/diary/ 에서 정해 둔 파일 말고도 나감")
+	}
+	// 조각 위치(art.json)에 화면 코드가 쓰는 조각이 다 있는지
+	var art struct {
+		W, H int
+		S    map[string][4]int
+	}
+	raw, _ := diaryFS.ReadFile("diary/art.json")
+	if err := json.Unmarshal(raw, &art); err != nil || art.W == 0 {
+		t.Fatalf("art.json: %v", err)
+	}
+	src, _ := diaryFS.ReadFile("diary/diary.js")
+	used := []string{"owner_a", "owner_b", "ring", "stamp", "face_cry", "face_ok", "face_smile", "face_laugh"}
+	for _, m := range regexp.MustCompile(`put\("(\w+)",`).FindAllSubmatch(src, -1) {
+		used = append(used, string(m[1]))
+	}
+	if len(used) < 40 {
+		t.Errorf("diary.js 에서 조각 이름을 %d개밖에 못 찾음", len(used))
+	}
+	for _, n := range used {
+		if _, ok := art.S[n]; !ok {
+			t.Errorf("diary.js 가 쓰는 조각 %q 이 art.json 에 없음", n)
+		}
 	}
 }
 

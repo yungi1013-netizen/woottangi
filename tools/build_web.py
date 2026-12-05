@@ -1,6 +1,6 @@
 """프레임 → 웹 결과물 만들기
 
-1) web/template.html  + 프레임(WebP 240x300) → web/woottangi_mobile.html  (휴대폰용 한 파일)
+1) web/template.html  + 프레임(WebP 240x300) + 그림일기장(pc/diary/) → web/woottangi_mobile.html  (휴대폰용 한 파일)
 2) pc/game_template.html + 프레임            → pc/game.html             (PC 바나나 받기 게임, exe에 내장)
 
     python tools/build_web.py
@@ -68,6 +68,16 @@ def fx_data():
     return out
 
 
+def diary_data():
+    """그림일기장: 화면 코드(pc/diary/diary.js) · 그림 조각 한 장 · 조각 위치 · 손글씨체 (PC 수첩과 같은 파일)"""
+    d = ROOT / "pc" / "diary"
+    uri = lambda name, mime: "data:" + mime + ";base64," + base64.b64encode((d / name).read_bytes()).decode()
+    lic = (d / "FONT-LICENSE.txt").read_text(encoding="utf-8").strip()
+    assert "*/" not in lic and "</" not in lic  # 주석 안에 넣으므로
+    return ((d / "diary.js").read_text(encoding="utf-8"), uri("art.webp", "image/webp"), uri("hand.woff", "font/woff"),
+            (d / "art.json").read_text(encoding="utf-8").strip(), lic)
+
+
 def main():
     F = load_frames()
     acc, anc, noface, prev = accessory_data()
@@ -76,6 +86,9 @@ def main():
     tpl = (tpl.replace("__ACC__", json.dumps(acc)).replace("__ANCHORS__", json.dumps(anc))
            .replace("__NOFACE__", json.dumps(noface)).replace("__ITEMPREV__", json.dumps(prev))
            .replace("__FX__", json.dumps(fx_data())))
+    djs, dart, dfont, dmap, dlic = diary_data()
+    tpl = (tpl.replace("__DIARYJS__", djs).replace("__DIARY_ART__", json.dumps(dart)).replace("__DIARY_FONT__", json.dumps(dfont))
+           .replace("__DIARY_MAP__", dmap).replace("__DIARY_FONT_LICENSE__", dlic))
     out.write_text(tpl.replace("__FRAMES__", json.dumps(F)), encoding="utf-8")
     print("web:", out, f"{out.stat().st_size // 1024} KB")
 

@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
         if (!newsId().equals(store.getString("news_seen", ""))) h.postDelayed(this::showNews, 400);
     }
 
-    /** 소식 번호: 같은 버전 안에서 소식이 늘면 뒤를 바꿔 한 번 더 보여 줌 (PC ach.go newsID 와 같게) */
+    /** 소식 번호: 같은 버전 안에서 소식이 늘면 뒤를 바꿔 한 번 더 보여 줌 (PC 는 ach.go newsID. PC 에만 생긴 소식이면 PC 쪽만 바뀜) */
     String newsId() { return appVersion() + "-deco7"; }
 
     String appVersion() {

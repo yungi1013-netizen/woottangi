@@ -1,13 +1,22 @@
 package main
 
 // 우땅이 그림일기: 하루 동안 한 일(같이 있던 시간 · 쓰다듬기 · 간식 · 놀이 · 목욕 · 이불 · 집중 · 날기 · 레벨 · 날씨 · 이벤트)을
-// 날마다 모아 두고, 수첩에서 우땅이 말투의 일기로 보여 줌 (최근 60일)
+// 날마다 모아 두고, 수첩에서 우땅이가 직접 쓰고 그린 그림일기장으로 보여 줌 (최근 60일)
+//
+// 일기장 화면(크레파스 그림 + 손글씨 + 원고지 칸)은 diary/diary.js 가 그림 — 휴대폰 웹과 같은 파일.
+// 여기서는 글 · 기분 · 그날 기록만 넘겨 줌. 그림 조각(art.webp)은 tools/diary_art.py, 손글씨체(hand.woff)는 tools/diary_font.py 가 만듦
 
 import (
+	"embed"
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 )
+
+//go:embed diary/diary.js diary/art.webp diary/art.json diary/hand.woff diary/FONT-LICENSE.txt
+var diaryFS embed.FS
 
 type dayRec struct {
 	Date    string `json:"d"`
@@ -124,18 +133,18 @@ func diaryText(r dayRec, owner string) []string {
 	return append(s, pk("내일도 같이 놀자!", owner+" 최고. 끝!", "오늘도 행복했다 ♥", "내일은 바나나 케이크 먹고 싶다."))
 }
 
-// 그날 기분 그림
-func diaryFace(r dayRec) string {
+// 그날 기분: 0 슬픔 · 1 그럭저럭 · 2 좋음 · 3 최고 (일기장 '기분' 칸에서 동그라미 치는 얼굴)
+func diaryMood(r dayRec) int {
 	n := r.Pet + r.Snack*2 + r.Play*2 + r.Bath*2 + r.Tuck*2
 	switch {
 	case n >= 12:
-		return "😆"
+		return 3
 	case n >= 4:
-		return "😊"
+		return 2
 	case r.Min >= 60:
-		return "🙂"
+		return 1
 	}
-	return "🥺"
+	return 0
 }
 
 func diaryDate(d string) string {
@@ -146,24 +155,65 @@ func diaryDate(d string) string {
 	return fmt.Sprintf("%d월 %d일 (%s)", t.Month(), t.Day(), []string{"일", "월", "화", "수", "목", "금", "토"}[t.Weekday()])
 }
 
-// 수첩 페이지의 일기 부분 (최신부터 30일)
-func diaryHTML(d []dayRec, owner string, esc func(string) string) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, `<h2 id="diary">우땅이 그림일기 <small>%d일</small></h2>`, diaryDays(d))
-	shown := 0
-	for i := len(d) - 1; i >= 0 && shown < 30; i-- {
+// 일기장 한 쪽에 넘겨 줄 것 (diary/diary.js 의 WooDiary.mount)
+type diaryPage struct {
+	Date string `json:"d"`
+	Text string `json:"t"`
+	Mood int    `json:"m"`
+	Rec  dayRec `json:"r"`
+}
+
+// 최신부터 30일 (아무것도 안 한 날은 뺌)
+func diaryPages(d []dayRec, owner string) []diaryPage {
+	var out []diaryPage
+	for i := len(d) - 1; i >= 0 && len(out) < 30; i-- {
 		r := d[i]
 		if r.Min == 0 && r.Pet+r.Snack+r.Play+r.Bath+r.Tuck == 0 {
 			continue
 		}
-		shown++
-		fmt.Fprintf(&b, `<div class="dy"><div class="dh"><b>%s</b><span>%s</span></div><p>%s</p></div>`,
-			esc(diaryDate(r.Date)), diaryFace(r), esc(strings.Join(diaryText(r, owner), " ")))
+		out = append(out, diaryPage{r.Date, strings.Join(diaryText(r, owner), " "), diaryMood(r), r})
 	}
-	if shown == 0 {
+	return out
+}
+
+// 수첩 페이지의 일기 부분
+func diaryHTML(d []dayRec, owner string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, `<h2 id="diary">우땅이 그림일기 <small>%d일</small></h2>`, diaryDays(d))
+	pages := diaryPages(d, owner)
+	if len(pages) == 0 {
 		b.WriteString(`<p class="empty">아직 일기가 없어요. 오늘 하루가 지나면 우땅이가 일기를 써요!</p>`)
+		return b.String()
 	}
+	// json.Marshal 은 < > & 를 \u003c 처럼 바꿔 주므로 script 안에 그대로 넣어도 됨
+	js, _ := json.Marshal(pages)
+	own, _ := json.Marshal(owner)
+	art, _ := diaryFS.ReadFile("diary/art.json")
+	fmt.Fprintf(&b, `<div id="wdiary"></div><script src="/diary/diary.js"></script>`+
+		`<script>WooDiary.mount(document.getElementById("wdiary"),%s,{owner:%s,art:"/diary/art.webp",font:"/diary/hand.woff",map:%s})</script>`,
+		js, own, strings.TrimSpace(string(art)))
+	// 손글씨체 출처 · 라이선스 (나눔손글씨 펜을 고친 글꼴이라 같이 알려야 함)
+	b.WriteString(`<p class="empty" style="text-align:center;font-size:12px;margin:10px 0 0">일기 글씨체: 나눔손글씨 펜 (네이버) · ` +
+		`<a href="/diary/FONT-LICENSE.txt" target="_blank" style="color:inherit">SIL 오픈 폰트 라이선스 1.1</a></p>`)
 	return b.String()
+}
+
+// 일기장 화면 코드 · 그림 조각 · 손글씨체
+func addDiaryRoute(mux *http.ServeMux) {
+	types := map[string]string{"diary.js": "text/javascript; charset=utf-8", "art.webp": "image/webp", "hand.woff": "font/woff",
+		"FONT-LICENSE.txt": "text/plain; charset=utf-8"}
+	mux.HandleFunc("/diary/", func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(r.URL.Path, "/diary/")
+		ct, ok := types[name]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		b, _ := diaryFS.ReadFile("diary/" + name)
+		w.Header().Set("Content-Type", ct)
+		w.Header().Set("Cache-Control", "max-age=86400")
+		w.Write(b)
+	})
 }
 
 func openDiary() {

@@ -100,7 +100,8 @@ func TestBookPage(t *testing.T) {
 	setupAch(t)
 	ownerName = "<지수>"
 	S = petState{Bananas: 50, Exp: 210, Since: "2026-11-10", AttendTotal: 3, Owned: []string{"crown"}, Wear: []string{"crown", "", ""},
-		Ach: map[string]string{"catch30": "2026-11-17"}}
+		Ach: map[string]string{"catch30": "2026-11-17"},
+		Diary: []dayRec{{Date: "2026-11-15", Min: 30, Bath: 1}, {Date: "2026-11-16", Min: 95, Pet: 6, Snack: 1}, {Date: "2026-11-17", Min: 200, Pet: 12, Play: 2, Friend: 1}}}
 	loadAccessories()
 	saveState()
 	mux := http.NewServeMux()
@@ -115,7 +116,8 @@ func TestBookPage(t *testing.T) {
 	var buf bytes.Buffer
 	buf.ReadFrom(res.Body)
 	page := buf.String()
-	for _, want := range []string{"Lv.4 꼬마 우땅이", "&lt;지수&gt;", "업적 <small>1 / ", "바나나 받기 달인", "왕관", "쓰는 중", "누적 출석 30일 선물", "???"} {
+	for _, want := range []string{"Lv.4 꼬마 우땅이", "&lt;지수&gt;", "업적 <small>1 / ", "바나나 받기 달인", "왕관", "쓰는 중", "누적 출석 30일 선물", "???",
+		`우땅이 그림일기 <small>3일`, `<script src="/diary/diary.js">`, `WooDiary.mount(`, `\u003c지수\u003e랑 3시간 20분`, `/diary/FONT-LICENSE.txt`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("수첩에 %q 없음", want)
 		}

@@ -132,7 +132,7 @@ func initAch() {
 	if S.SeenVer != newsID {
 		if S.Day != "" {
 			notices = append(notices, updateNews)
-			toast("우땅이 "+appVersion+" 업데이트!", "꾸미기 7개 추가 (안전모·학사모·개구리 모자…) · 메모리를 훨씬 덜 써요 · 새 버전 알림")
+			toast("우땅이 "+appVersion+" 업데이트!", "그림일기가 우땅이가 직접 그린 그림일기장이 됐어요 (우클릭 → 우땅이 그림일기) · 꾸미기 7개 · 메모리 절약")
 		}
 		S.SeenVer = newsID
 	}
@@ -145,11 +145,12 @@ func initAch() {
 	saveState()
 }
 
-// 업데이트 소식 (말풍선). 폰 앱 MainActivity.NEWS 와 같은 내용
-// 소식 번호: 같은 버전 안에서 소식이 늘면 뒤를 바꿔 한 번 더 보여 줌 (폰 MainActivity.newsId 와 같게)
-var newsID = appVersion + "-deco7"
+// 업데이트 소식 (말풍선). 폰 앱 MainActivity.NEWS 와 같은 내용 (그림일기 줄만 PC 에만 있음 — 폰 앱에는 일기가 없음)
+// 소식 번호: 같은 버전 안에서 소식이 늘면 뒤를 바꿔 한 번 더 보여 줌 (폰은 MainActivity.newsId, 폰 소식이 바뀔 때만 같이 바꿈)
+var newsID = appVersion + "-diary"
 
 const updateNews = "업데이트 됐어! 새로 생긴 것:\n" +
+	"· 그림일기를 내가 직접 그리고 썼어! (우클릭 → 우땅이 그림일기)\n" +
 	"· 꾸미기 7개 (안전모·학사모·베레모·개구리 모자·반창고·넥타이·방울 목걸이)\n" +
 	"· 몸이 가벼워졌어! 메모리를 훨씬 덜 써\n" +
 	"· 새 버전이 나오면 내가 알려 줄게 (알림 메뉴에서 끌 수 있어)\n" +
@@ -263,7 +264,8 @@ var (
 )
 
 func addBookRoutes(mux *http.ServeMux) {
-	addFxRoute(mux) // 선물 그림 (gift.go)
+	addFxRoute(mux)    // 선물 그림 (gift.go)
+	addDiaryRoute(mux) // 그림일기장 (diary.go)
 	mux.HandleFunc("/book", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
@@ -382,9 +384,6 @@ h1{margin:4px 0 2px;font-size:24px}h2{margin:22px 0 10px;font-size:19px;display:
 .it{background:#fff;border:2px solid #2b1d16;border-radius:12px;padding:6px;text-align:center;font-size:13px}
 .it img{width:100%;aspect-ratio:200/270;object-fit:contain}.it b{display:block}.it span{color:#7d6556;font-size:12px}
 .it.no{background:#f1e9d8;border-style:dashed}.it.no img{filter:brightness(0);opacity:.3}
-.dy{background:#fff;border:2px solid #2b1d16;border-radius:12px;padding:10px 12px;margin-bottom:8px}
-.dh{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:4px}.dh span{font-size:20px}
-.dy p{margin:0;font-size:14px;line-height:22px;background:repeating-linear-gradient(transparent 0 21px,#f1e3c4 21px 22px)}
 .empty{color:#7d6556;font-size:14px}
 ` + giftBookCSS + cookBookCSS + `
 .on{display:inline-block;margin-top:2px;background:#ffd84d;border:2px solid #2b1d16;border-radius:8px;padding:0 6px;font-size:11px}
@@ -424,7 +423,7 @@ h1{margin:4px 0 2px;font-size:24px}h2{margin:22px 0 10px;font-size:19px;display:
 	b.WriteString(`</div>`)
 	b.WriteString(giftBookHTML(st))
 	b.WriteString(cookBookHTML(st))
-	b.WriteString(diaryHTML(st.Diary, owner, e))
+	b.WriteString(diaryHTML(st.Diary, owner))
 	fmt.Fprintf(&b, `<h2>꾸미기 도감 <small>%d / %d</small></h2><div class="items">`, len(st.Owned), len(items))
 	for _, it := range items {
 		how := fmt.Sprintf("바나나 %d개", it.price)

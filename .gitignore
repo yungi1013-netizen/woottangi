@@ -15,6 +15,8 @@ installer/rsrc_windows_amd64.syso
 installer/test_setup*.png
 pc/test_worn.png
 pc/test_book.html
+pc/test_diary.html
+preview_diary_art.png
 preview_acc.png
 
 # 파이썬
@@ -32,3 +34,4 @@ pc/tower.html
 pc/whack.html
 pc/emo/
 pc/test_climb.png
+preview_diary.png

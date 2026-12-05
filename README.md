@@ -37,7 +37,7 @@ Windows 10/11 · 관리자 권한 필요 없음. 설치하면 시작 메뉴·바
 | ⏱️ **집중 타이머** | 25분·50분 집중하는 동안 옆에 조용히 앉아 있다가, 끝나면 바나나를 줘요 |
 | 🫧 **씻기기 · 재우기** | 놀다 보면 꼬질꼬질해져요. 마우스로 문질러 거품 목욕을 시키고, 졸려 하면 이불을 덮어 재워요 |
 | 🌸 **계절 · 기념일** | 겨울엔 눈, 봄엔 벚꽃잎, 여름엔 비눗방울, 가을엔 낙엽이 가끔 화면 가득 내려요. 크리스마스·설날·할로윈 같은 날엔 특별 인사와 선물 아이템 |
-| 📔 **그림일기** | 하루 동안 함께한 일을 우땅이가 일기로 써서 수첩에 모아 둬요 |
+| 📔 **그림일기 (새로!)** | 하루 동안 함께한 일을 우땅이가 직접 그리고 쓴 그림일기장으로 수첩에 모아 둬요. 크레파스 그림 · 원고지 칸 손글씨 · 기분 칸 · "참 잘했어요" 도장 (PC 수첩 · 휴대폰 웹) |
 | 🧺 **바탕화면 놀이** | 화면 위에서 떨어지는 바나나를 우땅이로 받기, 화면 끝·창 뒤에 숨은 우땅이 찾기(숨바꼭질), 바나나 뽑기(뽑기 전용 아이템 4종) |
 | 🥜 **친구 땅콩이** | Lv.5부터 친구 땅콩이가 가끔 놀러 와서 같이 웃고, 산책하고, 술래잡기하고, 바나나도 나눠 먹어요. 땅콩이는 끌어서 옮길 수 있고 (높이 놓으면 그 자리에 앉아 있어요), 우클릭(폰은 꾹)으로 집에 보낼 수 있어요 |
 | 💡 **생활 도우미** | 오래 쓰면 스트레칭·물 마시기 알림, 노트북 배터리 반응, 포스트잇 메모 배달, 효과음 (모두 켜고 끌 수 있어요) |
@@ -82,13 +82,16 @@ Woottangi_source/
 │  ├─ head_full.png        원본 머리 (정체성 — 이 얼굴은 그대로 유지)
 │  ├─ head_*.png           표정 머리 (heads.py 가 만든 것: 먹기·수줍음·벌받기·깜빡·잠)
 │  ├─ fistL/R, palmL/R     주먹·손바닥
-│  └─ stickers/            이모티콘 스티커 5종 (고해상도)
+│  ├─ stickers/            이모티콘 스티커 5종 (고해상도)
+│  └─ diary/               그림일기 그림 재료: 손그림 스티커 조각 (우땅이 동작 · 얼굴 · 날씨 · 소품)
 ├─ tools/                 파이썬 도구
 │  ├─ heads.py             표정 머리 만들기 (눈·입 inpaint 후 새로 그림)
 │  ├─ compose.py           동작 프레임 합성 (걷기·앉기·자기·웃기·먹기·벌서기 … + 이모티콘: 박수·화이팅·사랑해·흥·춤·갸우뚱)
 │  ├─ stickers.py          스티커 동작 프레임 (놀람·뒹굴·울기·저요·인사)
 │  ├─ accessories.py       꾸미기 아이템 그림(pc/acc) + 프레임별 머리 위치(pc/anchors.go)
 │  ├─ effects.py           계절 날씨 조각 · 거품 · 반짝이 · 이불 그림 (pc/fx)
+│  ├─ diary_art.py         그림일기 그림: 스티커 조각을 크레파스로 그린 것처럼 바꿔 한 장에 모음 (pc/diary/art.webp)
+│  ├─ diary_font.py        그림일기 손글씨체: 나눔손글씨 펜에서 쓸 글자만 골라 작게 (pc/diary/hand.woff)
 │  ├─ build_web.py         휴대폰 HTML + PC 게임 페이지 만들기
 │  ├─ manifest.py          빌드 번호 · version.json 고쳐 쓰기
 │  └─ make_res.py          exe 아이콘·버전정보(.syso) 만들기
@@ -106,7 +109,8 @@ Woottangi_source/
 │  ├─ focus.go             집중 타이머 (25·50분)
 │  ├─ care.go              돌봄: 꼬질꼬질 · 씻기기(문지르기) · 졸림 · 이불 덮어 재우기
 │  ├─ season.go            계절 날씨 쇼 · 날짜 이벤트(설날·추석·크리스마스…) · 선물 아이템
-│  ├─ diary.go             그림일기 (하루 기록 → 우땅이 말투 일기)
+│  ├─ diary.go             그림일기 (하루 기록 → 우땅이 말투 일기 → 수첩의 그림일기장)
+│  ├─ diary/               그림일기장: diary.js(화면 — 휴대폰 웹과 같이 씀) · art.webp/json(크레파스 그림 조각) · hand.woff(손글씨체) · FONT-LICENSE.txt
 │  ├─ fx.go                효과 조각 그리기 (우땅이 주변 거품 · 화면 전체 날씨 창)
 │  ├─ play.go              바탕화면 바나나 받기 · 숨바꼭질 · 바나나 뽑기
 │  ├─ friend.go            친구 땅콩이 (놀러 와서 같이 놀다 감)
@@ -204,6 +208,9 @@ with sync_playwright() as p:
 | 스트레칭 · 물 알림 간격 | `pc/helper.go` → `stretchEvery`, `waterEvery` |
 | 아이템이 머리에서 어긋나는 스티커 동작 | `tools/accessories.py` → `STICKER0` (`preview` 로 확인) |
 | 오늘의 운세 문구 | `pc/state.go` → `var luck` / 휴대폰은 `web/template.html` → `LUCK` |
+| 그림일기 글 | `pc/diary.go` → `diaryText()` / 휴대폰은 `web/template.html` → `diaryText()` |
+| 그림일기 그림 (어떤 날 무엇을 그릴지 · 조각 자리) | `pc/diary/diary.js` → `topicOf()`, `scene()` (PC · 휴대폰 같이 씀. `WOOT_PREVIEW=1 go test -run TestDiary` → `pc/test_diary.html` 로 확인) |
+| 그림일기 그림 조각 / 새 조각 | `assets/diary/*.png` + `tools/diary_art.py` → `SIZES`, `drawn()` (그 뒤 `python tools/diary_art.py preview`) |
 | 기본 크기 (작게 0.75) | `pc/main.go` → `scale = 0.75` |
 | 동작 프레임 수 | `tools/compose.py` → `SEQ` |
 | 몸·팔·다리 모양 | `tools/compose.py` → `pose()`, `pose_eat()`, `pose_emo()` (이모티콘) |
@@ -222,3 +229,4 @@ with sync_playwright() as p:
 
 - `stickers.py` 는 정리하면서 다시 작성한 것이라, 처음 만든 스티커 프레임과 움직임이 아주 조금 다를 수 있습니다. 지금 `frames/` 에 들어 있는 것은 실제 exe 에 쓰인 원본입니다.
 - 나머지 도구(`heads.py`, `compose.py`)는 지금 `frames/` 와 똑같은 그림을 다시 만들어 냅니다.
+- 그림일기의 손글씨체(`pc/diary/hand.woff`)는 네이버 **나눔손글씨 펜**에서 쓸 글자만 고른 수정본이고, SIL Open Font License 1.1 을 따릅니다 ([`pc/diary/FONT-LICENSE.txt`](pc/diary/FONT-LICENSE.txt)). 다시 만들 때만 PC 에 나눔손글씨 펜이 설치돼 있어야 합니다 (`python tools/diary_font.py`).
