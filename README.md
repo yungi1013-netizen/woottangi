@@ -24,7 +24,7 @@ Windows 10/11 · 관리자 권한 필요 없음. 설치하면 시작 메뉴·바
 | | |
 |---|---|
 | 🍌 **간식 주기** | 바나나 · 바나나우유 · 바나나케이크. 배부름과 기분이 올라가요 |
-| 🎀 **꾸미기** | 바나나로 모자·고양이 귀·토끼 귀·밀짚모자·안경·볼터치·진주 목걸이 등 17가지를 사서 씌워요 (PC·안드로이드 앱). 코디 3칸 저장 · 오늘의 코디(랜덤). 걷든 자든 머리를 따라다녀요 |
+| 🎀 **꾸미기** | 바나나로 모자·고양이 귀·토끼 귀·밀짚모자·안경·볼터치·진주 목걸이 등 24가지를 사서 씌워요 (PC·안드로이드 앱). **새로!** 안전모 · 학사모 · 베레모 · 개구리 모자 · 반창고 · 넥타이 · 방울 목걸이. 코디 3칸 저장 · 오늘의 코디(랜덤). 걷든 자든 머리를 따라다녀요 |
 | 🎮 **놀아주기** | 바나나 받기 · 짝 맞추기 · 바나나 탑 쌓기 · 우땅이 두더지 잡기 미니게임으로 바나나를 모아요 |
 | 💬 **AI 대화 (새로!)** | 메뉴 → 우땅이랑 대화하기. 말을 걸면 우땅이가 Claude로 대답하고 어울리는 동작도 해요. 내 Anthropic API 키를 넣어야 켜지고 (사용 요금은 내 계정), 키가 없어도 지금처럼 잘 놀아요 |
 | 😊 **이모티콘** | 브이 · 엄지척 · 노래 · 꽃받침 등 20가지가 넘는 동작. GIF로 저장해서 메신저로 보낼 수도 있어요 |
@@ -43,6 +43,7 @@ Windows 10/11 · 관리자 권한 필요 없음. 설치하면 시작 메뉴·바
 | 💡 **생활 도우미** | 오래 쓰면 스트레칭·물 마시기 알림, 노트북 배터리 반응, 포스트잇 메모 배달, 효과음 (모두 켜고 끌 수 있어요) |
 | 🖥️ **여러 모니터** | 설정 → 다닐 모니터에서 체크한 모니터끼리 걸어서·날아서 넘어가요 |
 | ⚙️ **설정** | 크기 · 투명도 · 걷는 속도 · 전체화면일 때 숨기 · 자동 실행 |
+| 🔔 **새 버전 알림 (새로!)** | 새 버전이 나오면 우땅이가 한 번 알려 주고 메뉴에 "새 버전 받기"가 생겨요 (PC·안드로이드 앱). 하루에 한 번쯤 이 저장소의 작은 글 파일(`version.json`) 하나만 읽고, 보내는 정보는 없어요. 받고 설치하는 건 직접 눌러야 하고, 알림 메뉴에서 끌 수 있어요 |
 | 🔮 **오늘의 운세** · 🤲 **쓰다듬기** · ⏰ **시간 알림** | 그 밖에 소소한 즐거움 |
 
 <p>
@@ -55,6 +56,7 @@ Windows 10/11 · 관리자 권한 필요 없음. 설치하면 시작 메뉴·바
 게임·영상·발표처럼 전체화면일 때는 알아서 숨고, 새벽엔 졸고, 기분이 나쁘면 터벅터벅 걸어요.
 트레이 아이콘을 누르면 화면 가운데로 불러올 수 있어요.
 
+- 가벼워요: 그림을 화면에 보이는 크기로만 들고 있어서 메모리를 예전보다 훨씬 덜 써요.
 - 저장 위치: `%AppData%\Woottangi\` (이름 · 바나나 · 기록)
 - 휴대폰용 "우땅이 키우기"는 [`web/woottangi_mobile.html`](web/woottangi_mobile.html) 한 파일이에요. 내려받아 휴대폰 브라우저로 열면 돼요. 레벨·꾸미기·업적·수첩·짝 맞추기·집중 타이머·씻기기·재우기·계절 이벤트·그림일기·숨바꼭질·바나나 뽑기·친구 땅콩이·효과음도 있어요 (기록은 휴대폰에 따로 저장. 여러 모니터·바탕화면 바나나 받기·메모·건강 알림은 PC 전용).
 
@@ -74,6 +76,7 @@ Windows 10/11 · 관리자 권한 필요 없음. 설치하면 시작 메뉴·바
 ```
 Woottangi_source/
 ├─ build.py               전체 빌드 (아래 "빌드 방법")
+├─ version.json           새 버전 알림이 읽는 파일 (배포용 빌드가 빌드 번호를 적음 · 소식 한 줄은 손으로)
 ├─ requirements.txt       파이썬 패키지 목록
 ├─ assets/                원본 그림
 │  ├─ head_full.png        원본 머리 (정체성 — 이 얼굴은 그대로 유지)
@@ -87,10 +90,13 @@ Woottangi_source/
 │  ├─ accessories.py       꾸미기 아이템 그림(pc/acc) + 프레임별 머리 위치(pc/anchors.go)
 │  ├─ effects.py           계절 날씨 조각 · 거품 · 반짝이 · 이불 그림 (pc/fx)
 │  ├─ build_web.py         휴대폰 HTML + PC 게임 페이지 만들기
+│  ├─ manifest.py          빌드 번호 · version.json 고쳐 쓰기
 │  └─ make_res.py          exe 아이콘·버전정보(.syso) 만들기
 ├─ frames/                완성 프레임 128장 (위 도구들의 결과물)
 ├─ pc/                    PC 프로그램 (Go)
 │  ├─ main.go              창·애니메이션·이동·드래그·우클릭 메뉴
+│  ├─ frames.go            프레임 보관 (필요할 때만 풀고 화면 크기로 줄여 들고 있음 → 메모리 절약)
+│  ├─ update.go            새 버전 알림 (하루 한 번 version.json 읽기 · 메뉴의 "새 버전 받기")
 │  ├─ talk.go              말풍선·이름 묻기·시간대 대사·클릭/밥/쓰다듬기/혼내기
 │  ├─ state.go             바나나·배부름·기분·간식·출석·운세·바나나 받기 게임
 │  ├─ notify.go            트레이 아이콘·윈도우 알림·시간 알림·배고픔 알림
@@ -123,6 +129,7 @@ Woottangi_source/
 │  ├─ src/…/Pet.java       우땅이 상태·행동 (PC 와 같은 규칙) · AI 답 다듬기
 │  ├─ src/…/PetService.java  화면 위 우땅이 (다른 앱 위에 표시) · 꾹 메뉴
 │  ├─ src/…/AiChat.java    AI 대화 (Messages API 를 HttpURLConnection 으로 직접 호출)
+│  ├─ src/…/UpdateCheck.java · UpdateInfo.java  새 버전 알림 (PC update.go 와 같은 규칙)
 │  └─ test/PetTest.java    python tools/build_android.py --test
 ├─ web/
 │  ├─ template.html        휴대폰용 화면 원본
@@ -154,6 +161,17 @@ PC exe 를 만들려면 Go 1.22 이상 (https://go.dev/dl). 윈도우·맥·리�
 시작 메뉴·바탕화면 바로가기와 "설정 > 앱" 제거 항목을 만듭니다. 이미 설치돼 있으면 업데이트하고, 기록(`%AppData%\Woottangi`)은 그대로 둡니다.
 `/S` 조용히 설치 · `uninstall.exe /uninstall /S` 조용히 삭제 (`/PURGE` 를 붙이면 기록도 삭제). 버전은 `build.py` 의 `VERSION`.
 
+### 새 버전 알림이 가게 하려면 (릴리스 순서)
+
+버전 이름이 같아도(1.2) 빌드할 때마다 **빌드 번호**(만든 시각을 10분 단위로 센 숫자, 폰 앱의 버전 코드와 같음)가 커지고, 우땅이는 이 숫자로 새 빌드를 알아봅니다.
+
+1. `python build.py setup` · `python tools/build_android.py` → `dist/` 에 파일이 생기고 `version.json` 의 빌드 번호가 고쳐집니다.
+2. `version.json` 의 `notes` 에 새로워진 점을 한 줄로 적습니다 (말풍선·앱 화면에 그대로 나옴, 90자까지).
+3. `dist/` 의 설치 프로그램 · zip · APK 를 GitHub 릴리스에 올립니다.
+4. `version.json` 을 main 에 올립니다. 이때부터 예전 빌드를 쓰는 우땅이들이 하루 안에 알림을 띄웁니다. (올리지 않으면 알림은 가지 않습니다)
+
+우땅이는 `version.json` 을 읽기만 하고(GET), 받는 곳 주소는 프로그램에 고정되어 있습니다 (`pc/update.go` 의 `updatePageURL`, 앱은 `UpdateCheck.PAGE`). 직접 빌드한 exe(`go build`)는 빌드 번호가 없어서 확인하지 않습니다.
+
 동작 하나만 다시 그려 보려면:
 ```python
 import sys; sys.path.insert(0, "tools")
@@ -174,7 +192,9 @@ with sync_playwright() as p:
 | 경험치 양 · 레벨 곡선 · 칭호 · 친밀도 대사 | `pc/level.go` → `exp*`, `expNeed()`, `var titles`, `affectionLine()` |
 | 업적 (조건·보상·선물 아이템) | `pc/ach.go` → `var achievements` |
 | 짝 맞추기 카드 그림 / 보상 | `tools/build_web.py` → `poses` / `pc/state.go` 의 `26-moves` (페이지 `reward()` 도 같이) |
-| 꾸미기 아이템 이름·가격·대사 | `pc/shop.go` → `var items` |
+| 꾸미기 아이템 이름·가격·대사 | `pc/shop.go` → `var items` (앱은 `Pet.java` 의 `ITEM_*`, 휴대폰 웹은 `web/template.html` 의 `ITEMS`) |
+| 새 버전 확인 간격 · 주소 | `pc/update.go` → `updEvery`, `updateManifestURL` (앱은 `UpdateInfo.EVERY`, `UpdateCheck.MANIFEST`) |
+| 프레임 메모리 한도 | `pc/frames.go` → `frameBudget` |
 | 꾸미기 아이템 그림 / 새 아이템 | `tools/accessories.py` → 그림 함수 + `ITEMS` (그 뒤 `python tools/accessories.py`) |
 | 날짜 이벤트 (날짜 · 인사 · 선물) / 설날·추석 날짜 | `pc/season.go` → `events`, `lunarDays` (휴대폰은 `web/template.html` 의 `EVENTS`, `LUNAR`) |
 | 날씨 쇼 종류 · 양 · 속도 / 얼마나 자주 | `pc/fx.go` → `weathers` / `pc/season.go` → `showGap()` |

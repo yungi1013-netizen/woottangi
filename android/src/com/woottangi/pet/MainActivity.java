@@ -31,10 +31,11 @@ import java.util.Random;
 public class MainActivity extends Activity {
     PrefStore store;
     float dp;
-    TextView status, permNote;
-    Button mainBtn, permBtn;
+    TextView status, permNote, updNote;
+    Button mainBtn, permBtn, updBtn;
     EditText nameIn;
-    TextView[] sizeBtn = new TextView[3], speedBtn = new TextView[3];
+    TextView[] sizeBtn = new TextView[3], speedBtn = new TextView[3], updSel = new TextView[2];
+    long updShown = -1; // 화면에 보여 주고 있는 새 빌드 (0 = 없음)
     final Handler h = new Handler(Looper.getMainLooper());
 
     static final int BROWN = 0xFF4A3520, MUTED = 0xFF8A6A40, CREAM = 0xFFFFF8E6, YELLOW = 0xFFFFD54A, LINE = 0xFFE0B860;
@@ -65,6 +66,20 @@ public class MainActivity extends Activity {
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, px(4), 0, px(14));
         col.addView(status);
+
+        // 새 버전이 올라와 있을 때만 보임 (UpdateCheck)
+        updNote = text("", 14, BROWN);
+        updNote.setBackground(round(0xFFE6F4D2, 12));
+        updNote.setPadding(px(14), px(12), px(14), px(12));
+        updNote.setLineSpacing(0, 1.2f);
+        updNote.setVisibility(View.GONE);
+        col.addView(updNote, full());
+        updBtn = button("⬇️ 새 버전 받으러 가기", true);
+        updBtn.setOnClickListener(v -> UpdateCheck.openPage(this));
+        updBtn.setVisibility(View.GONE);
+        LinearLayout.LayoutParams ul = full(10);
+        ul.bottomMargin = px(14);
+        col.addView(updBtn, ul);
 
         // 권한
         permNote = text("우땅이가 다른 앱 위에 나오려면 '다른 앱 위에 표시' 권한이 필요해요.\n설정 화면에서 우땅이를 찾아 켜 주세요.", 14, BROWN);
@@ -110,6 +125,12 @@ public class MainActivity extends Activity {
         col.addView(choice(sizeBtn, new String[]{"작게", "보통", "크게"}, "size"), full());
         col.addView(section("걷는 속도"));
         col.addView(choice(speedBtn, new String[]{"보통", "느리게", "빠르게"}, "speed"), full());
+        col.addView(section("새 버전 알림"));
+        col.addView(choice(updSel, new String[]{"켜기", "끄기"}, "upd_off"), full());
+        TextView updHelp = text("켜 두면 하루에 한 번쯤 새 버전이 나왔는지 확인해요 (인터넷에서 작은 글 파일 하나만 읽고, 보내는 정보는 없어요). "
+                + "받고 설치하는 건 직접 눌러야 해요.", 12, MUTED);
+        updHelp.setPadding(px(2), px(6), 0, 0);
+        col.addView(updHelp, full());
 
         // 사용법
         col.addView(section("이렇게 놀아요"));
@@ -150,7 +171,7 @@ public class MainActivity extends Activity {
     }
 
     /** 소식 번호: 같은 버전 안에서 소식이 늘면 뒤를 바꿔 한 번 더 보여 줌 (PC ach.go newsID 와 같게) */
-    String newsId() { return appVersion() + "-friend"; }
+    String newsId() { return appVersion() + "-deco7"; }
 
     String appVersion() {
         try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
@@ -159,11 +180,17 @@ public class MainActivity extends Activity {
 
     /** 이번 버전에서 새로워진 점 (공지사항과 같은 내용) */
     static final String NEWS =
-            "🥜 땅콩이 조종 (새로!)\n"
+            "🎩 새 꾸미기 7개 (새로!)\n"
+            + "   안전모 · 학사모 · 베레모 · 개구리 모자 · 반창고 · 넥타이 · 방울 목걸이\n"
+            + "   꾹 → 꾸미기 → 🛍️ 꾸미기 상점에서 바나나로 살 수 있어요\n\n"
+            + "🔔 새 버전 알림 (새로!)\n"
+            + "   새 버전이 나오면 우땅이가 알려 주고, 이 화면 위쪽에 '새 버전 받으러 가기' 버튼이 생겨요\n"
+            + "   하루에 한 번쯤 인터넷에서 작은 글 파일 하나만 읽어요 (보내는 정보는 없어요). 아래 '새 버전 알림'에서 끌 수 있어요\n\n"
+            + "🥜 땅콩이 조종\n"
             + "   땅콩이를 끌어서 옮길 수 있어요 · 높은 곳에 놓으면 그 자리에 앉아 있어요 (자판 칠 때 비켜 주기)\n"
             + "   땅콩이 꾹 → 👋 집에 보내기 · 놀아주기 메뉴에서도 보낼 수 있어요\n\n"
             + "🎀 꾸미기 업그레이드\n"
-            + "   꾹 → 꾸미기 → 🛍️ 꾸미기 상점: 바나나로 리본 · 왕관 · 고양이 귀 · 토끼 귀 · 밀짚모자 · 진주 목걸이 등 17가지를 살 수 있어요\n"
+            + "   꾹 → 꾸미기 → 🛍️ 꾸미기 상점: 바나나로 리본 · 왕관 · 고양이 귀 · 토끼 귀 · 밀짚모자 · 진주 목걸이 등 24가지를 살 수 있어요\n"
             + "   💾 코디 저장 3칸 · 🎲 오늘의 코디 (가진 아이템으로 아무거나 골라 입기)\n"
             + "   새 업적: 👗 옷장 부자 (아이템 15개 · 반짝 티아라 선물), 💾 나만의 코디, 🎲 오늘 뭐 입지?\n\n"
             + "💬 우땅이랑 AI 대화하기 (새로!)\n"
@@ -196,6 +223,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        UpdateCheck.maybeCheck(this); // 때가 됐을 때만 (하루 한 번쯤)
         refresh();
         h.postDelayed(tick, 1000);
     }
@@ -227,6 +255,21 @@ public class MainActivity extends Activity {
                 + (PetService.running ? "  ·  지금 화면에 나와 있어요" : ""));
         int s = store.getInt("size", 1), sp = store.getInt("speed", 0);
         for (int i = 0; i < 3; i++) { mark(sizeBtn[i], i == s); mark(speedBtn[i], i == sp); }
+        boolean updOn = UpdateCheck.enabled(store);
+        mark(updSel[0], updOn);
+        mark(updSel[1], !updOn);
+        long nb = updOn ? UpdateCheck.newBuild(this, store) : 0;
+        if (nb != updShown) { // 바뀔 때만 다시 그림
+            updShown = nb;
+            updNote.setVisibility(nb > 0 ? View.VISIBLE : View.GONE);
+            updBtn.setVisibility(nb > 0 ? View.VISIBLE : View.GONE);
+            if (nb > 0) {
+                String notes = store.getString("upd_notes", "");
+                updNote.setText("🎉 새 우땅이가 나왔어요! (" + UpdateInfo.date(nb) + ")"
+                        + (notes.isEmpty() ? "" : "\n" + notes)
+                        + "\n아래 버튼 → 'Woottangi_Android' APK 를 받아서 열면 지금 앱 위에 업데이트로 깔려요. 기록은 그대로예요.");
+            }
+        }
     }
 
     /** 업적 · 선물 모음 · 기록 */
@@ -389,7 +432,7 @@ public class MainActivity extends Activity {
                 store.put(key, idx);
                 store.commit();
                 refresh();
-                pushSettings();
+                if (!key.equals("upd_off")) pushSettings(); // 크기·속도만 화면 위 우땅이에게 알림
             });
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -2, 1);
             if (i > 0) l.leftMargin = px(8);

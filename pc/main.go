@@ -4,9 +4,6 @@ import (
 	"bytes"
 	"embed"
 	"fmt"
-	"image"
-	"image/draw"
-	"image/png"
 	"math"
 	"math/rand"
 	"os"
@@ -180,70 +177,58 @@ func initDPI() {
 
 // ───────────────────────── 프레임 ─────────────────────────
 type Sprite struct {
-	W, H int
-	Pix  []uint8   // premultiplied BGRA (1바이트씩: 프레임 128장 ≈ 150MB)
-	Seq  string    // 동작 이름 (프레임일 때)
-	Anc  *anchorRT // 머리 위치 (꾸미기 아이템용, 없으면 nil)
+	W, H int        // 원본 크기 (좌표는 모두 이 크기 기준)
+	Pix  []uint8    // premultiplied BGRA. 아이템·효과 같은 작은 그림만 여기에 들어 있음
+	Seq  string     // 동작 이름 (프레임일 때)
+	Anc  *anchorRT  // 머리 위치 (꾸미기 아이템용, 없으면 nil)
+	lazy *lazyFrame // 프레임: 필요할 때 풀어 화면 크기에 맞게 줄여 들고 있음 (frames.go). 이때 Pix 는 nil
 }
 
 var seqs = map[string][]*Sprite{}
 
+// 작은 그림(아이템·효과)은 처음부터 원본 크기로 풀어 둠. 프레임은 loadSeq (frames.go)
 func decodeSprite(b []byte) *Sprite {
-	img, err := png.Decode(bytes.NewReader(b))
-	if err != nil {
-		panic(err)
-	}
-	r := img.Bounds()
-	rgba := image.NewNRGBA(image.Rect(0, 0, r.Dx(), r.Dy()))
-	draw.Draw(rgba, rgba.Bounds(), img, r.Min, draw.Src)
-	sp := &Sprite{W: r.Dx(), H: r.Dy(), Pix: make([]uint8, r.Dx()*r.Dy()*4)}
-	for p := 0; p < r.Dx()*r.Dy(); p++ {
-		R, G, B, A := float32(rgba.Pix[p*4]), float32(rgba.Pix[p*4+1]), float32(rgba.Pix[p*4+2]), rgba.Pix[p*4+3]
-		k := float32(A) / 255
-		sp.Pix[p*4], sp.Pix[p*4+1], sp.Pix[p*4+2], sp.Pix[p*4+3] = uint8(B*k+0.5), uint8(G*k+0.5), uint8(R*k+0.5), A
-	}
-	return sp
+	n := decodeNRGBA(bytes.NewReader(b))
+	return &Sprite{W: n.Rect.Dx(), H: n.Rect.Dy(), Pix: premultiply(n)}
 }
 
-func loadSeq(name string) {
-	seqs[name] = nil
-	for k := 0; ; k++ {
-		b, err := frameFS.ReadFile(fmt.Sprintf("frames/%s_%d.png", name, k))
-		if err != nil {
-			break
-		}
-		seqs[name] = append(seqs[name], decodeSprite(b))
-	}
-}
-
-// 쌍선형 샘플 (su, sv: 픽셀 중심이 정수인 좌표)
+// 쌍선형 샘플 (su, sv: 픽셀 중심이 정수인 원본 좌표)
 func sample(s *Sprite, su, sv float64) (acc [4]float32) {
 	if su < -1 || sv < -1 || su >= float64(s.W) || sv >= float64(s.H) {
 		return
+	}
+	pix, w, h := s.Pix, s.W, s.H
+	if s.lazy != nil { // 프레임: 줄여서 들고 있는 그림의 좌표로
+		m := s.lazy.get()
+		if m.shift != 0 {
+			k := 1 / float64(int(1)<<m.shift)
+			su, sv = (su+0.5)*k-0.5, (sv+0.5)*k-0.5
+		}
+		pix, w, h = m.pix, m.w, m.h
 	}
 	ix, iy := int(math.Floor(su)), int(math.Floor(sv))
 	ffx, ffy := float32(su-float64(ix)), float32(sv-float64(iy))
 	for k := 0; k < 4; k++ {
 		cx, cy := ix+(k&1), iy+(k>>1)
-		if cx < 0 || cy < 0 || cx >= s.W || cy >= s.H {
+		if cx < 0 || cy < 0 || cx >= w || cy >= h {
 			continue
 		}
-		var w float32
+		var wt float32
 		switch k {
 		case 0:
-			w = (1 - ffx) * (1 - ffy)
+			wt = (1 - ffx) * (1 - ffy)
 		case 1:
-			w = ffx * (1 - ffy)
+			wt = ffx * (1 - ffy)
 		case 2:
-			w = (1 - ffx) * ffy
+			wt = (1 - ffx) * ffy
 		default:
-			w = ffx * ffy
+			wt = ffx * ffy
 		}
-		o := (cy*s.W + cx) * 4
-		acc[0] += float32(s.Pix[o]) * w
-		acc[1] += float32(s.Pix[o+1]) * w
-		acc[2] += float32(s.Pix[o+2]) * w
-		acc[3] += float32(s.Pix[o+3]) * w
+		o := (cy*w + cx) * 4
+		acc[0] += float32(pix[o]) * wt
+		acc[1] += float32(pix[o+1]) * wt
+		acc[2] += float32(pix[o+2]) * wt
+		acc[3] += float32(pix[o+3]) * wt
 	}
 	return
 }
@@ -432,6 +417,7 @@ func setupCanvas() {
 	}
 	canvasW = int(150 * eff())
 	canvasH = int(150 * eff())
+	setFrameDetail(float64(canvasH) * 0.98) // 프레임을 이 크기에 맞춰 줄여서 들고 있음 (frames.go)
 	bi := BITMAPINFOHEADER{Size: 40, Width: int32(canvasW), Height: -int32(canvasH), Planes: 1, BitCount: 32}
 	var p unsafe.Pointer
 	dib, _, _ = pCreateDIBSection.Call(memDC, uintptr(unsafe.Pointer(&bi)), 0, uintptr(unsafe.Pointer(&p)), 0, 0)
@@ -577,6 +563,7 @@ func render() {
 }
 
 func tick() {
+	frameClock.Add(1) // 프레임을 언제 마지막으로 썼는지 (frames.go)
 	now := time.Now()
 	dt := now.Sub(lastTick).Seconds()
 	if dt > 0.1 {
@@ -600,6 +587,7 @@ func tick() {
 	memoTick(now)
 	musicTick()
 	aiTick()
+	updateTick(now)
 	bathTick(now)
 	tuckTick(dt)
 	petFxTick(dt)
@@ -750,6 +738,7 @@ func showMenu() {
 	}
 	appendMenu(nt, tf, idNeed, "배고픔·심심함 알림")
 	appendHelperNotify(nt)
+	appendUpdateNotify(nt)
 	appendMenu(m, MF_POPUP, nt, "알림")
 	appendMenu(m, MF_SEPARATOR, 0, "")
 	appendMenu(m, MF_STRING, idWalk, "걸어 다니기")
@@ -766,7 +755,8 @@ func showMenu() {
 	appendMenu(m, f, idStay, "제자리에 있기")
 	appendSettingsMenu(m)
 	appendMenu(m, MF_SEPARATOR, 0, "")
-	appendMenu(m, MF_GRAYED, 0, "우땅이 v"+appVersion)
+	appendUpdateGet(m)
+	appendMenu(m, MF_GRAYED, 0, versionLine())
 	appendMenu(m, MF_STRING, idQuit, "종료")
 
 	var c POINT
@@ -840,7 +830,7 @@ func showMenu() {
 	default:
 		if cmd >= idShopBase && cmd < idShopBase+uintptr(len(items)) {
 			doItem(int(cmd - idShopBase))
-		} else if !onOutfitCmd(cmd) && !onCareCmd(cmd) && !onSeasonCmd(cmd) && !onPlayCmd(cmd) && !onClimbCmd(cmd) && !onToyCmd(cmd) && !onEmoCmd(cmd) && !onHelperCmd(cmd) {
+		} else if !onOutfitCmd(cmd) && !onCareCmd(cmd) && !onSeasonCmd(cmd) && !onPlayCmd(cmd) && !onClimbCmd(cmd) && !onToyCmd(cmd) && !onEmoCmd(cmd) && !onHelperCmd(cmd) && !onUpdateCmd(cmd) {
 			onSettingsCmd(cmd)
 		}
 	}
@@ -962,9 +952,13 @@ func abs32(v int32) int32 {
 	return v
 }
 
+// 한 번에 하나만 뜨게 하는 이름. 개발 중에 설치된 우땅이 옆에서 시험용을 띄울 때만
+// -ldflags "-X main.instanceName=..." 로 바꿈
+var instanceName = "Local\\WoottangiWalkPet"
+
 func main() {
 	runtime.LockOSThread()
-	_, _, e := pCreateMutexW.Call(0, 1, uintptr(unsafe.Pointer(u16("Local\\WoottangiWalkPet"))))
+	_, _, e := pCreateMutexW.Call(0, 1, uintptr(unsafe.Pointer(u16(instanceName))))
 	if e == syscall.Errno(183) {
 		pMessageBoxW.Call(0, uintptr(unsafe.Pointer(u16("우땅이가 이미 바탕화면에 있어요!"))), uintptr(unsafe.Pointer(u16("우땅이"))), 0x40)
 		os.Exit(0)
@@ -1007,6 +1001,7 @@ func main() {
 	applySavedSettings()
 	initLevel()
 	initAch()
+	initUpdate()
 	loadAccessories()
 	loadReminders()
 	createRemWindow(inst)
@@ -1014,6 +1009,7 @@ func main() {
 	memoShowAt = time.Now().Add(20 * time.Second)
 	msgTaskbarCreated, _, _ = pRegisterWindowMsgW.Call(uintptr(unsafe.Pointer(u16("TaskbarCreated"))))
 	addTray(icon)
+	releaseStartupMemory()
 	pSetTimer.Call(hwnd, 1, 33, 0)
 	if ownerName == "" {
 		askName()

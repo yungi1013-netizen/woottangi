@@ -132,7 +132,7 @@ func initAch() {
 	if S.SeenVer != newsID {
 		if S.Day != "" {
 			notices = append(notices, updateNews)
-			toast("우땅이 "+appVersion+" 업데이트!", "땅콩이 끌어서 옮기기 · 꾸미기 8개 추가 · 코디 저장 · 오늘의 코디 · AI 대화 · 새 이모티콘")
+			toast("우땅이 "+appVersion+" 업데이트!", "꾸미기 7개 추가 (안전모·학사모·개구리 모자…) · 메모리를 훨씬 덜 써요 · 새 버전 알림")
 		}
 		S.SeenVer = newsID
 	}
@@ -147,16 +147,13 @@ func initAch() {
 
 // 업데이트 소식 (말풍선). 폰 앱 MainActivity.NEWS 와 같은 내용
 // 소식 번호: 같은 버전 안에서 소식이 늘면 뒤를 바꿔 한 번 더 보여 줌 (폰 MainActivity.newsId 와 같게)
-var newsID = appVersion + "-friend"
+var newsID = appVersion + "-deco7"
 
 const updateNews = "업데이트 됐어! 새로 생긴 것:\n" +
-	"· 땅콩이를 끌어서 옮기기 · 우클릭으로 집에 보내기\n" +
-	"· 꾸미기 8개 (고양이 귀·토끼 귀·밀짚모자·진주 목걸이…)\n" +
-	"· 코디 저장 3칸 · 오늘의 코디 (꾸미기 → 코디)\n" +
-	"· 나랑 AI 대화하기 (메뉴 → 우땅이랑 대화하기)\n" +
-	"· 이모티콘 8개 (브이·엄지척·노래…)\n" +
-	"· 두더지 잡기 · 바나나 요리 도감\n" +
-	"· 음악 나오면 춤추기 · 업적 꾸미기 선물\n" +
+	"· 꾸미기 7개 (안전모·학사모·베레모·개구리 모자·반창고·넥타이·방울 목걸이)\n" +
+	"· 몸이 가벼워졌어! 메모리를 훨씬 덜 써\n" +
+	"· 새 버전이 나오면 내가 알려 줄게 (알림 메뉴에서 끌 수 있어)\n" +
+	"· 전에 생긴 것: 땅콩이 옮기기 · 코디 저장 · AI 대화 · 두더지 잡기\n" +
 	"기록은 그대로야!"
 
 // 출석 도장에 붙는 장기 출석 안내
@@ -277,7 +274,7 @@ func addBookRoutes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/item/", func(w http.ResponseWriter, r *http.Request) {
 		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/item/"), ".png")
-		if _, ok := accSprites[id]; !ok && id != "none" {
+		if id != "none" && !accExists(id) {
 			http.NotFound(w, r)
 			return
 		}
@@ -299,10 +296,32 @@ func addBookRoutes(mux *http.ServeMux) {
 	})
 }
 
+// 수첩 그림의 바탕: idle 첫 프레임 원본 해상도 (화면용으로 줄인 그림은 수첩에서 흐려 보임).
+// 수첩을 여는 동안만 들고 있다가 20초 뒤에 놓음. itemPNGMu 를 잡은 채로 부름
+var (
+	itemBase      *Sprite
+	itemBaseTimer *time.Timer
+)
+
+func itemBaseFrame() *Sprite {
+	if itemBase == nil {
+		itemBase = fullFrame(seqs["idle"][0])
+	}
+	if itemBaseTimer != nil {
+		itemBaseTimer.Stop()
+	}
+	itemBaseTimer = time.AfterFunc(20*time.Second, func() {
+		itemPNGMu.Lock()
+		itemBase = nil
+		itemPNGMu.Unlock()
+	})
+	return itemBase
+}
+
 // idle 첫 프레임에 아이템 하나만 씌운 그림 (200x270). solo 면 몸 없이 아이템만
 func renderItemPNG(id string, solo bool) []byte {
-	fr := seqs["idle"][0]
-	sp := accSprites[id]
+	fr := itemBaseFrame()
+	sp := accSprite(id) // "none" 은 그림 없음 (nil)
 	const x0, y0, ow, oh = 40, 60, 200, 270
 	out := image.NewNRGBA(image.Rect(0, 0, ow, oh))
 	for y := 0; y < oh; y++ {

@@ -89,9 +89,12 @@ func TestOutfits(t *testing.T) {
 	S = petState{Bananas: 500, Full: 70, Mood: 50}
 	loadAccessories()
 	for _, it := range items {
-		if accSprites[it.id] == nil {
+		if sp := accSprite(it.id); sp == nil || sp.W != 400 || sp.H != 400 || !accExists(it.id) {
 			t.Fatalf("%s 그림 없음", it.id)
 		}
+	}
+	if accExists("nothing") || accSprite("nothing") != nil {
+		t.Fatal("없는 아이템 그림이 있다고 함")
 	}
 	buy := func(id string) {
 		for i, it := range items {

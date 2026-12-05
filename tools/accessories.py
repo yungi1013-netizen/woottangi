@@ -610,6 +610,123 @@ def tiara():
     return p.done()
 
 
+# ── 새 꾸미기 7개 (2026-12) ──
+WHITE = (255, 255, 255, 255)
+
+
+def oval(cx, cy, rx, ry, deg=0, n=48):
+    """기울인 타원의 점들"""
+    return rot([(cx + rx * math.cos(i * 2 * math.pi / n), cy + ry * math.sin(i * 2 * math.pi / n)) for i in range(n)], cx, cy, deg)
+
+
+def hardhat():
+    """안전모 (머리)"""
+    p = Pen()
+    yel, yel2 = (255, 208, 52, 255), (238, 172, 30, 255)
+    dome = arc_pts(0, -198, 130, 104, 180, 360)
+    p.poly(dome + [(130, -190), (-130, -190)], yel)
+    for sx in (-1, 1):                                  # 옆 골
+        p.line(arc_pts(sx * 60, -198, 26, 84, 270, 270 + sx * 78, 14), 2.5, yel2)
+    p.poly([(-17, -196), (-14, -298), (0, -306), (14, -298), (17, -196)], yel2, 3.5)   # 가운데 솟은 줄
+    p.ell(0, -192, 166, 21, yel)                        # 챙
+    p.line(arc_pts(0, -192, 150, 12, 20, 160), 2.5, yel2)
+    p.ell(-70, -262, 15, 9, (255, 240, 170, 255), 0)    # 반짝
+    return p.done()
+
+
+def gradcap():
+    """학사모 (머리)"""
+    p = Pen()
+    cap, top, gold = (44, 48, 66, 255), (62, 68, 92, 255), (255, 208, 64, 255)
+    p.poly([(-96, -210), (96, -210), (86, -252), (-86, -252)], cap)           # 머리에 쓰는 부분
+    p.poly([(-172, -264), (0, -306), (172, -264), (0, -226)], top)            # 네모 판
+    p.line([(-120, -262), (0, -290), (120, -262)], 2, (96, 104, 134, 255))
+    cord = [(0, -266), (60, -256), (112, -246), (118, -212)]                  # 술 끈
+    p.line(cord, 8)
+    p.line(cord, 3.5, gold)
+    p.poly([(108, -214), (128, -214), (134, -166), (104, -166)], gold, 3.5)   # 술
+    for x in (113, 121):
+        p.line([(x, -204), (x + 1, -174)], 2, (228, 168, 30, 255))
+    p.ell(0, -266, 10, 7, gold, 3.5)                                          # 단추
+    return p.done()
+
+
+def beret():
+    """베레모 (머리)"""
+    p = Pen()
+    red, dark = (222, 66, 78, 255), (176, 44, 60, 255)
+    p.poly([(-112, -182), (-108, -206), (108, -214), (112, -190)], dark)      # 머리에 닿는 띠
+    p.poly(oval(12, -248, 154, 50, -6), red)                                  # 납작한 몸통
+    p.line(arc_pts(20, -250, 110, 26, 200, 300), 3, (240, 110, 118, 255))     # 주름 · 반짝
+    stem = [(14, -296), (20, -316)]                                           # 꼭지
+    p.line(stem, 10)
+    p.line(stem, 5, dark)
+    return p.done()
+
+
+def froghat():
+    """개구리 모자 (머리)"""
+    p = Pen()
+    g, g2 = (132, 208, 98, 255), (98, 178, 74, 255)
+    for sx in (-1, 1):                                  # 볼록한 눈
+        p.ell(sx * 64, -270, 38, 38, g)
+        p.ell(sx * 64, -274, 23, 23, WHITE, 3.5)
+        p.ell(sx * 60, -272, 11, 11, INK, 0)
+        p.ell(sx * 60 - 4, -277, 4, 4, WHITE, 0)
+    dome = arc_pts(0, -172, 146, 88, 180, 360)
+    p.poly(dome + [(146, -172), (-146, -172)], g)
+    p.poly([(-151, -190), (151, -190), (153, -158), (-153, -158)], g2)        # 아래 테
+    p.line(arc_pts(0, -226, 44, 15, 20, 160), 4)                              # 웃는 입
+    for sx in (-1, 1):                                  # 볼 · 콧구멍
+        p.ell(sx * 86, -212, 14, 8, (255, 150, 170, 210), 0)
+        p.ell(sx * 9, -238, 2.5, 2.5, INK, 0)
+    return p.done()
+
+
+def bandaid():
+    """반창고 (얼굴: 이마)"""
+    p = Pen()
+    skin, pad, hole = (255, 208, 160, 255), (255, 236, 208, 255), (206, 150, 104, 255)
+    cx, cy, a = 54, -180, -22
+    body = arc_pts(cx - 24, cy, 15, 15, 90, 270, 12) + arc_pts(cx + 24, cy, 15, 15, 270, 450, 12)
+    p.poly(rot(body, cx, cy, a), skin, 4)
+    p.poly(rot([(cx - 12, cy - 13), (cx + 12, cy - 13), (cx + 12, cy + 13), (cx - 12, cy + 13)], cx, cy, a), pad, 0)
+    for dx in (-30, -22, 22, 30):                       # 숨구멍
+        for dy in (-5, 5):
+            (x, y), = rot([(cx + dx, cy + dy)], cx, cy, a)
+            p.ell(x, y, 1.8, 1.8, hole, 0)
+    return p.done()
+
+
+def necktie():
+    """넥타이 (목)"""
+    p = Pen()
+    blue, dark, light = (70, 128, 226, 255), (46, 92, 184, 255), (150, 192, 255, 255)
+    p.poly([(-4, 16), (-48, 2), (-42, 34)], WHITE)      # 흰 깃
+    p.poly([(4, 16), (48, 2), (42, 34)], WHITE)
+    body = [(-9, 32), (9, 32), (19, 54), (0, 66), (-19, 54)]
+    p.poly(body, blue, 0)
+    p.poly([(-13, 40), (-10, 35), (15, 45), (17, 50)], light, 0)              # 줄무늬
+    p.poly([(-18, 52), (-15, 46), (10, 56), (4, 62)], light, 0)
+    p.line(body + [body[0]], OW)
+    p.poly([(-13, 12), (13, 12), (9, 33), (-9, 33)], dark)                    # 매듭
+    return p.done()
+
+
+def bell():
+    """방울 목걸이 (목)"""
+    p = Pen()
+    red, gold = (232, 66, 76, 255), (255, 208, 60, 255)
+    band = [(-96, 6), (-48, 19), (0, 23), (48, 19), (96, 6), (99, 24), (48, 37), (0, 41), (-48, 37), (-99, 24)]
+    p.poly(band, red)
+    p.ell(0, 46, 19, 19, gold)
+    p.line([(-18, 45), (18, 45)], 3)
+    p.ell(0, 54, 4, 4, INK, 0)
+    p.line([(0, 54), (0, 64)], 3)
+    p.ell(-7, 37, 4.5, 3, (255, 246, 204, 255), 0)
+    return p.done()
+
+
 # id: (그림 함수)  — 이름·가격·자리는 pc/shop.go 에 있음
 ITEMS = {
     "ribbon": ribbon, "flower": flower, "sprout": sprout, "crown": crown,
@@ -620,8 +737,10 @@ ITEMS = {
     "medal": medal, "headphones": headphones, "flowercrown": flowercrown, "chefhat": chefhat,
     "partyhat": partyhat, "catears": catears, "bunnyears": bunnyears, "strawhat": strawhat,
     "blush": blush, "mustache": mustache, "bandana": bandana, "pearl": pearl, "tiara": tiara,
+    "hardhat": hardhat, "gradcap": gradcap, "beret": beret, "froghat": froghat,
+    "bandaid": bandaid, "necktie": necktie, "bell": bell,
 }
-FACE_ITEMS = {"glasses", "sunglasses", "heartglasses", "blush", "mustache"}
+FACE_ITEMS = {"glasses", "sunglasses", "heartglasses", "blush", "mustache", "bandaid"}
 
 
 # ───────────────────────── 프레임별 머리 위치 ─────────────────────────

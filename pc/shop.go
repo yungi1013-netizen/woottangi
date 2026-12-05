@@ -55,6 +55,14 @@ var items = []item{
 	{"mustache", "신사 콧수염", 12, slotFace, "에헴! 우땅 신사라네~"},
 	{"bandana", "반다나", 14, slotNeck, "반다나 두르니까 모험가 같지?"},
 	{"pearl", "진주 목걸이", 30, slotNeck, "반짝반짝 진주! 우아하지?"},
+	// 새 꾸미기 7개 (2026-12)
+	{"beret", "베레모", 16, slotHead, "봉쥬르~ 오늘은 화가 우땅이야!"},
+	{"hardhat", "안전모", 20, slotHead, "안전 제일! 오늘도 무사고~"},
+	{"froghat", "개구리 모자", 22, slotHead, "개굴개굴! 아니 우땅우땅!"},
+	{"gradcap", "학사모", 24, slotHead, "졸업 축하해 줘! 이제 박사 우땅이야"},
+	{"bandaid", "반창고", 8, slotFace, "아야… 호~ 해 주면 다 나아!"},
+	{"necktie", "넥타이", 14, slotNeck, "출근 준비 끝! 회사 가자~"},
+	{"bell", "방울 목걸이", 16, slotNeck, "딸랑딸랑~ 내가 어디 있는지 알겠지?"},
 	// 가격 0 = 팔지 않는 선물 (ach.go 의 출석 업적으로 받음)
 	{"rainbow", "무지개 핀", 0, slotHead, "무지개처럼 반짝반짝!"},
 	{"bananaband", "바나나 머리띠", 0, slotHead, "100일 동안 고마워! 바나나 왕이다!"},
@@ -109,12 +117,32 @@ func giveItem(id string) bool {
 	return true
 }
 
-// 착용 중인 아이템의 그림 (자리별, 없으면 nil)
+// 착용 중인 아이템의 그림 (자리별, 없으면 nil).
+// 그림은 쓰고 있는 것만 풀어서 들고 있음 (전부 풀어 두면 40개 × 0.6MB 를 늘 차지함)
 var (
-	accSprites = map[string]*Sprite{}
-	worn       [slotCount]*Sprite
-	wornFace   bool // 얼굴 자리 아이템이 있는지 (noFaceSeq 처리용)
+	worn     [slotCount]*Sprite
+	wornID   [slotCount]string // worn 에 들어 있는 그림의 id (같으면 다시 풀지 않음)
+	wornFace bool              // 얼굴 자리 아이템이 있는지 (noFaceSeq 처리용)
 )
+
+// 아이템 그림 하나 풀기 (없으면 nil). 보관하지 않으므로 수첩 그림처럼 가끔 쓰는 곳에서만 부름
+func accSprite(id string) *Sprite {
+	b, err := accFS.ReadFile("acc/" + id + ".png")
+	if err != nil {
+		return nil
+	}
+	return decodeSprite(b)
+}
+
+// 아이템 그림이 있는지 (풀지 않고 확인)
+func accExists(id string) bool {
+	f, err := accFS.Open("acc/" + id + ".png")
+	if err != nil {
+		return false
+	}
+	f.Close()
+	return true
+}
 
 const accOX, accOY = 200.0, 330.0 // 아이템 그림 안의 머리 원점
 
@@ -145,23 +173,20 @@ func wearing(id string) bool {
 	return false
 }
 
-func loadAccessories() {
-	for _, it := range items {
-		b, err := accFS.ReadFile("acc/" + it.id + ".png")
-		if err != nil {
-			continue
-		}
-		accSprites[it.id] = decodeSprite(b)
-	}
-	applyWear()
-}
+func loadAccessories() { applyWear() }
 
-// 저장된 착용 상태 → 그릴 그림
+// 저장된 착용 상태 → 그릴 그림 (바뀐 자리만 새로 풂)
 func applyWear() {
 	for i := range worn {
-		worn[i] = nil
+		id := ""
 		if i < len(S.Wear) && S.Wear[i] != "" && owns(S.Wear[i]) {
-			worn[i] = accSprites[S.Wear[i]]
+			id = S.Wear[i]
+		}
+		if id != wornID[i] || (id != "" && worn[i] == nil) {
+			worn[i], wornID[i] = nil, id
+			if id != "" {
+				worn[i] = accSprite(id)
+			}
 		}
 	}
 	wornFace = worn[slotFace] != nil

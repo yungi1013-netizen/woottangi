@@ -267,7 +267,7 @@ func TestGacha(t *testing.T) {
 		t.Fatalf("200번 뽑아도 아이템이 다 안 나옴: %v", got)
 	}
 	for _, id := range gachaPool {
-		if accSprites[id] == nil {
+		if !accExists(id) {
 			t.Fatalf("뽑기 아이템 그림 없음: %s", id)
 		}
 	}

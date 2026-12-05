@@ -86,7 +86,7 @@ def test():
     shutil.rmtree(cls, ignore_errors=True)
     cls.mkdir(parents=True)
     run([java_bin("javac"), "-encoding", "UTF-8", "-nowarn", "-d", cls,
-         AND / "src/com/woottangi/pet/Pet.java", AND / "test/PetTest.java"])
+         AND / "src/com/woottangi/pet/Pet.java", AND / "src/com/woottangi/pet/UpdateInfo.java", AND / "test/PetTest.java"])
     run([java_bin("java"), "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-cp", cls, "PetTest"])
 
 
@@ -266,9 +266,11 @@ CERT_FILE = ROOT / "tools" / "android_cert.txt"
 
 
 def version_code():
-    """빌드할 때마다 커지는 버전 코드 (10분 단위 시각). 예전 코드(101)보다 항상 큼"""
-    import time
-    return int(time.time() // 600)
+    """빌드할 때마다 커지는 버전 코드 (10분 단위 시각). 예전 코드(101)보다 항상 큼.
+    새 버전 알림(UpdateCheck)도 이 숫자로 새 빌드를 알아봄"""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import manifest
+    return manifest.build_number()
 
 
 def cert_digest(sdk, apk):
@@ -345,6 +347,8 @@ def build():
          "--ks-key-alias", "androiddebugkey", "--out", final, aligned])
     run([tool(sdk, "apksigner"), "verify", final])
     check_cert(sdk, final)
+    import manifest
+    manifest.bump("android", code, ver)   # 이 파일(version.json)을 main 에 올리면 새 버전 알림이 감
     print(f"\n완성: {final}  ({final.stat().st_size / 1e6:.1f} MB, 버전 {ver}, 코드 {code})")
 
 

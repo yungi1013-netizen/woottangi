@@ -21,6 +21,9 @@ ROOT = Path(__file__).resolve().parent
 PY = sys.executable
 VERSION = "1.2"   # 버전은 여기만 바꾸면 exe·설치 프로그램·파일 정보에 모두 들어감
 os.environ["WOO_VERSION"] = VERSION
+sys.path.insert(0, str(ROOT / "tools"))
+import manifest  # noqa: E402  (version.json: 새 버전 알림이 읽는 파일)
+BUILD = manifest.build_number()   # 빌드 번호 (10분 단위 시각). 버전 이름이 같아도 새 빌드를 알아보는 데 씀
 
 
 def run(cmd, **kw):
@@ -56,8 +59,9 @@ def step_exe():
         return
     (ROOT / "dist").mkdir(exist_ok=True)
     env = dict(os.environ, GOOS="windows", GOARCH="amd64", CGO_ENABLED="0")
-    run([go, "build", "-ldflags", f"-H windowsgui -s -w -X main.appVersion={VERSION}", "-o", ROOT / "dist" / "Woottangi.exe", "."], cwd=pc, env=env)
-    print("exe: dist/Woottangi.exe")
+    run([go, "build", "-ldflags", f"-H windowsgui -s -w -X main.appVersion={VERSION} -X main.appBuild={BUILD}",
+         "-o", ROOT / "dist" / "Woottangi.exe", "."], cwd=pc, env=env)
+    print(f"exe: dist/Woottangi.exe (빌드 {BUILD})")
 
 
 
@@ -95,6 +99,7 @@ def step_setup():
     z = ROOT / "dist" / f"Woottangi_v{VERSION}_portable.zip"
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(ROOT / "dist" / "Woottangi.exe", "Woottangi.exe")
+    manifest.bump("pc", BUILD, VERSION)   # 배포용 빌드만 적음 (이 파일을 main 에 올리면 새 버전 알림이 감)
     print("setup:", setup.relative_to(ROOT))
     print("zip:  ", z.relative_to(ROOT))
 

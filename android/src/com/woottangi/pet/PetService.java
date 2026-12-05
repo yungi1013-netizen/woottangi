@@ -407,6 +407,7 @@ public class PetService extends Service implements Choreographer.FrameCallback {
         wm.addView(bubble, blp);
         shown = true;
         lastFrame = 0;
+        UpdateCheck.onPetShown(System.currentTimeMillis());
         startLoop();
     }
 
@@ -449,6 +450,7 @@ public class PetService extends Service implements Choreographer.FrameCallback {
             Calendar c = Calendar.getInstance();
             hour = c.get(Calendar.HOUR_OF_DAY);
             minute = c.get(Calendar.MINUTE);
+            UpdateCheck.petTick(this, now); // 새 버전 알림 (하루 한 번쯤, 대부분 바로 돌아옴)
         }
         if (menu == null) pet.tick(dt, now, hour, minute); // 메뉴 열려 있으면 잠깐 멈춤
         draw();

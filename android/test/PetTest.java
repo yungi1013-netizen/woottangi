@@ -1,4 +1,5 @@
 import com.woottangi.pet.Pet;
+import com.woottangi.pet.UpdateInfo;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -519,6 +520,22 @@ public class PetTest {
         p.sayText = null; p.setMode("idle", 30);
         for (int i = 0; i < 40 && !p.owns("tiara"); i++) { p.sayText = null; run(p, 2.1f, now); }
         check(p.owns("tiara"), "tiara from items15");
+
+        // ── 새 버전 알림 (계산 부분) ──
+        long nb = now / 600_000L, H = 3600_000L;
+        check(UpdateInfo.validBuild(nb, now) && UpdateInfo.validBuild(nb - 5000, now) && UpdateInfo.validBuild(nb + 100, now), "valid build");
+        check(!UpdateInfo.validBuild(0, now) && !UpdateInfo.validBuild(-3, now) && !UpdateInfo.validBuild(nb + 100000, now), "bad build");
+        check(UpdateInfo.due(now, 0, 0), "first check");
+        check(!UpdateInfo.due(now, now - H, 0) && !UpdateInfo.due(now, now - 19 * H, 0), "not yet");
+        check(UpdateInfo.due(now, now - 20 * H, 0) && UpdateInfo.due(now, now - 100 * H, 0), "a day later");
+        check(UpdateInfo.due(now, now + 50 * H, 0), "clock went back");
+        check(!UpdateInfo.due(now, 0, now + H) && UpdateInfo.due(now, 0, now - 1), "retry wait");
+        check(UpdateInfo.cleanNotes("꾸미기 7개\n추가\t· 메모리 절약 ").equals("꾸미기 7개 추가 · 메모리 절약"), "notes one line: " + UpdateInfo.cleanNotes("꾸미기 7개\n추가\t· 메모리 절약 "));
+        check(UpdateInfo.cleanNotes(null).isEmpty() && UpdateInfo.cleanNotes("\n\n").isEmpty(), "notes empty");
+        StringBuilder lg = new StringBuilder();
+        for (int i = 0; i < 300; i++) lg.append("가");
+        check(UpdateInfo.cleanNotes(lg.toString()).length() == UpdateInfo.NOTE_MAX + 1, "notes cut");
+        check(UpdateInfo.date(nb).matches("\\d{4}\\.\\d{2}\\.\\d{2}"), "build date " + UpdateInfo.date(nb));
 
         if (fails == 0) System.out.println("ok: all Pet tests passed");
         else { System.out.println(fails + " failed"); System.exit(1); }

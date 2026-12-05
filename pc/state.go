@@ -100,6 +100,11 @@ type petState struct {
 	GifSaved  bool           `json:"gifSaved,omitempty"`
 	ChatCnt   int            `json:"chatCnt,omitempty"`
 	SeenVer   string         `json:"seenVer,omitempty"` // 업데이트 소식을 본 버전
+	// 새 버전 알림 (update.go)
+	NoUpdate bool  `json:"noUpdate,omitempty"`
+	UpdAt    int64 `json:"updAt,omitempty"`   // 마지막으로 확인한 때
+	UpdNew   int64 `json:"updNew,omitempty"`  // 올라와 있는 새 빌드 (없으면 0)
+	UpdTold  int64 `json:"updTold,omitempty"` // 알려 준 빌드 (같은 빌드는 한 번만)
 	// 생활 도우미 (helper.go)
 	NoStretch  bool   `json:"noStretch,omitempty"`
 	NoWater    bool   `json:"noWater,omitempty"`

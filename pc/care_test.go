@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"image/png"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -271,7 +272,7 @@ func TestCareRender(t *testing.T) {
 		p := &screenFx[i]
 		blit(fb, fxW, fxH, p.sp, p.x, p.y, p.size, p.rot, p.alpha())
 	}
-	if n := countOpaque(fb); n < 3000 {
+	if n := countOpaque(fb); n < 1500 { // 크기·자리가 무작위라 2500~5000 사이를 오감 (안 그려지면 0에 가까움)
 		t.Fatalf("날씨 조각이 거의 안 그려짐: %d", n)
 	}
 	put(canvasW*3, fb, fxW, fxH)
@@ -294,6 +295,10 @@ func countOpaque(b []byte) int {
 
 // 효과 창: 실제 투명 창을 열어 쇼를 잠깐 돌리고 닫음
 func TestShowWindow(t *testing.T) {
+	// 창은 만든 스레드에서만 다뤄야 함 (다른 스레드에서 숨기면 그 창의 스레드가 답할 때까지 멈춤).
+	// 실제 프로그램은 main 이 스레드를 잡고 있지만, 테스트는 도중에 스레드가 바뀔 수 있어서 여기서 잡아 둠
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	setupCare(t)
 	workL, workR, workT = 0, 800, 0
 	ground = 600 - float64(canvasH) + 2
