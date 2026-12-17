@@ -6,10 +6,9 @@
 걷고, 앉고, 졸고, 간식을 먹고, 이름을 불러 주고, 시간 맞춰 말을 걸어요.
 바나나를 모아 간식을 주고 모자도 씌워 주면서 함께 레벨을 올려 보세요.
 
-### ⬇️ [설치 프로그램 내려받기 (v1.2)](https://github.com/yungi1013-netizen/woottangi/releases/latest/download/Woottangi_Setup_v1.2.exe)
+### ⬇️ [PC 우땅이 내려받기 (v1.2 포터블 zip)](https://github.com/yungi1013-netizen/woottangi/releases/latest/download/Woottangi_v1.2_portable.zip)
 
-Windows 10/11 · 관리자 권한 필요 없음. 설치하면 시작 메뉴·바탕화면에 "우땅이"가 생기고, 설정 > 앱 에서 지울 수 있어요.
-설치 없이 쓰고 싶다면 [포터블 zip](https://github.com/yungi1013-netizen/woottangi/releases/latest/download/Woottangi_v1.2_portable.zip) 을 받아 압축을 풀고 실행하세요.
+Windows 10/11 · 설치 필요 없음. 압축을 풀고 `Woottangi.exe` 를 실행하세요 (원하는 폴더에 풀어 두면 돼요).
 처음 실행할 때 SmartScreen 경고가 뜨면 **추가 정보 → 실행**을 눌러 주세요 (서명하지 않은 exe라서 그래요).
 
 ### 📱 [안드로이드 앱 내려받기 (v1.2 APK)](https://github.com/yungi1013-netizen/woottangi/releases/latest/download/Woottangi_Android_v1.2.apk)
@@ -72,4 +71,3 @@ Windows 10/11 · 관리자 권한 필요 없음. 설치하면 시작 메뉴·바
 
 - 가벼워요: 그림을 화면에 보이는 크기로만 들고 있어서 메모리를 예전보다 훨씬 덜 써요.
 - 저장 위치: `%AppData%\Woottangi\` (이름 · 바나나 · 기록)
-- 휴대폰용 "우땅이 키우기"는 [`woottangi_mobile.html`](https://github.com/yungi1013-netizen/woottangi/releases/latest/download/woottangi_mobile.html) 한 파일이에요. 내려받아 휴대폰 브라우저로 열면 돼요. 레벨·꾸미기·업적·수첩·짝 맞추기·집중 타이머·씻기기·재우기·계절 이벤트·그림일기·나의 일기·숨바꼭질·바나나 뽑기·친구 땅콩이·효과음도 있어요 (기록은 휴대폰에 따로 저장. 여러 모니터·바탕화면 바나나 받기·장난감·무궁화·제기차기·보물찾기·메모·건강 알림은 PC 전용. 우다다 달리기·줄넘기는 PC 와 안드로이드 앱에 있어요).
