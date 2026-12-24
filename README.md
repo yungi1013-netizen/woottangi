@@ -6,12 +6,12 @@
 걷고, 앉고, 졸고, 간식을 먹고, 이름을 불러 주고, 시간 맞춰 말을 걸어요.
 바나나를 모아 간식을 주고 모자도 씌워 주면서 함께 레벨을 올려 보세요.
 
-### ⬇️ [PC 우땅이 내려받기 (v1.2 포터블 zip)](https://github.com/yungi1013-netizen/woottangi/releases/latest/download/Woottangi_v1.2_portable.zip)
+### ⬇️ [PC 우땅이 내려받기 (v1.3 포터블 zip)](https://github.com/yungi1013-netizen/woottangi/releases/latest/download/Woottangi_v1.3_portable.zip)
 
 Windows 10/11 · 설치 필요 없음. 압축을 풀고 `Woottangi.exe` 를 실행하세요 (원하는 폴더에 풀어 두면 돼요).
 처음 실행할 때 SmartScreen 경고가 뜨면 **추가 정보 → 실행**을 눌러 주세요 (서명하지 않은 exe라서 그래요).
 
-### 📱 [안드로이드 앱 내려받기 (v1.2 APK)](https://github.com/yungi1013-netizen/woottangi/releases/latest/download/Woottangi_Android_v1.2.apk)
+### 📱 [안드로이드 앱 내려받기 (v1.2 APK)](https://github.com/yungi1013-netizen/woottangi/releases/download/v1.2/Woottangi_Android_v1.2.apk)
 
 폰 화면 위를 우땅이가 돌아다녀요 (다른 앱 위에 표시 권한 필요). 휴대폰에서 받아 설치하고, "출처를 알 수 없는 앱" 설치를 허용해 주세요.
 이미 깔려 있으면 그대로 덮어 설치하면 돼요. 바나나 · 레벨 · 꾸미기 · 업적 기록은 그대로 남아요.
